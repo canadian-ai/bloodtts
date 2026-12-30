@@ -62,12 +62,13 @@ button[disabled] { cursor: default; opacity: .5; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 #note { font: 400 14px/1.6 var(--mono); color: var(--soft); min-height: 3.2em; } #note.bad { color: #a3271c; }
 #files:empty, [hidden] { display: none !important; } #files a { color: var(--void); min-height: 44px; display: inline-flex; align-items: center; }
+#saving { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; width: fit-content; cursor: pointer; touch-action: manipulation; } #save { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--emerald); }
 #kept { font-size: 14px; color: var(--soft); gap: 8px 12px; } #kept button { font-size: 14px; min-height: 44px; padding: 0 14px; } #drop { border-color: var(--line); }
 #own { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 20px; max-width: 68ch; } #terms { font-size: 14px; color: var(--soft); margin-top: -12px; } #terms a, #own a, footer a { color: var(--emerald); } .file { display: inline-flex; align-items: center; } .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .file:focus-within { outline: 3px solid var(--emerald); outline-offset: 3px; }
 footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line); padding-top: 16px; display: grid; gap: 8px; }
 footer .by { font-size: 15px; color: var(--void); justify-content: flex-start; gap: 0 12px; } .by > a { margin-left: auto; }
 .mark { width: 22px; height: 22px; background: currentColor; -webkit-mask: url(favicon.svg) center / contain no-repeat; mask: url(favicon.svg) center / contain no-repeat; } /* a mask, so the logo stays dark on this light page in dark mode */ footer p { max-width: 86ch; } footer a { min-height: 44px; display: inline-flex; align-items: center; }
-@media (max-width: 640px) { footer .by { font-size: 14px; } .by p { flex: 1; } .by > a { margin-left: 0; flex-basis: 100%; } .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #kept p { flex: 1 1 100%; } #kept button { flex: 1 1 auto; } #voice { flex: 1; } #wave { height: 64px; } }
+@media (max-width: 640px) { footer .by { font-size: 14px; } .by p { flex: 1; } .by > a { margin-left: 0; flex-basis: 100%; } .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #kept p { flex: 1 1 100%; } #voice { flex: 1; } #wave { height: 64px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -78,8 +79,9 @@ footer .by { font-size: 15px; color: var(--void); justify-content: flex-start; g
   <canvas id="wave" aria-hidden="true"></canvas>
   <div class="row act"><button id="go"><i></i><span></span></button><select id="voice" aria-label="Voice"></select><div id="files" class="row"></div></div>
   <p id="note" role="status"></p>
+  <label id="saving" hidden><input type="checkbox" id="save" checked><span data-t="save"></span></label>
   <p id="terms" data-t="terms" hidden></p>
-  <div id="kept" class="row" hidden><p role="status"></p><button id="keep"></button><button id="drop"></button></div>
+  <div id="kept" class="row" hidden><p role="status"></p><button id="drop"></button></div>
   <section id="own" hidden><p data-t="own"></p><div class="row"><label class="file"><input type="file" id="pick" multiple accept=".gguf"><span data-t="pick"></span></label></div></section>
 </main>
 <footer>

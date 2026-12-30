@@ -67,7 +67,7 @@ The page serves Neuphonic's two files itself, under section 4 of their licence, 
 
 - `build-web.sh --models <folder>` checks the weights against Neuphonic's `SHA256SUMS`, then splits them into parts of 24 MiB, because a free static file on Cloudflare may be 25 MiB at most. The browser joins the parts and refuses a file whose hash is wrong.
 - The licence and notices sit beside the files, and the page links the licence under the Load button: "Loading it means you accept Neuphonic's licence."
-- The files stay in the visitor's browser (its cache storage: `localStorage` holds about 5 MB), so a second visit downloads nothing, and the Load button says so. **Keep it on this device** asks the browser not to clear them when space runs low; the browser may refuse, and the page then says that. **Remove it** deletes them. A browser that can't save them downloads them on each visit, and the page says that too.
+- **Save locally** (a tick box under the Load button, ticked to begin with) keeps the files in the visitor's browser, so the next visit downloads nothing and the Load button says so. It uses the browser's cache storage, because `localStorage` holds about 5 MB, and it asks the browser not to clear them when space runs low, which the browser may refuse. **Remove it** deletes them. Unticked, nothing is kept. If a browser can't save them, the page says so.
 - **To take the model down:** run `scripts/build-web.sh` without `--models` and deploy. The page then asks visitors for their own copy, as it did at first.
 
 ### Favicon and share card
