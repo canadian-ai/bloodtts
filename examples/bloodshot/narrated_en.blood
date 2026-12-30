@@ -1,0 +1,25 @@
+/// The narrated CAI story in English.
+namespace bloodshot.narrated_en
+
+pub fn main() -> u8 {
+    let copy = bloodshot.narrated.Copy {
+        known: "The problem is known.", missing: "The team is missing."
+        studio: ["A venture studio", "in Montréal."]
+        you: "You bring", you_bring: "Expertise"
+        we: "We bring", we_bring: ["Strategy", "Engineering", "Design", "AI"], we_keys: ["strategy", "engineering", "design", "AI"]
+        example: "Imagined example", hour: "1 hour", rate: "$$50", total: "$$150", before: "before the job starts"
+        day_one: "January 12", day_last: "March 1", days: "48 days", described: "Problem described", tested: "Software in testing"
+        small: "Start small.", site: "Your business", tools: ["Quotes", "Bookings", "Payments", "Follow-ups"], tool_keys: ["quotes", "bookings", "payments", "follow"]
+        platform: "One platform.", more: "More with every build."
+        close: ["You know the industry.", "We build the software.", "Together, the venture."]
+        help: "Here to help."
+        credits: [
+            "Narration and captions: BloodTTS, speaking with NeuTTS Mini 1 by Neuphonic.",
+            "Voice: VCTK Corpus, University of Edinburgh, CC BY 4.0. Film: Bloodshot.",
+            "Canadian AI is a private company, not associated with the Government of Canada.",
+        ]
+    }
+    provide { bloodshot.FilmHost } {
+        bloodshot.narrated.run(copy, bloodshot.narration_en.cues(), bloodshot.narration_en.DURATION_NS, bloodshot.narration_en.STAND_IN, "target/narration/en.wav")
+    }
+}

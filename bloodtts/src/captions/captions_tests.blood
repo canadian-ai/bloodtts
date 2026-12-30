@@ -73,6 +73,6 @@ test "Bloodshot cue source escapes quotes, backslashes and dollars, and carries 
     assert src.contains("pub const STAND_IN: bool = true")
     assert src.contains("pub const DURATION_NS: u64 = 2000000000")
     assert src.contains("text: \"It costs $$$$5 \\\"today\\\".\"")
-    assert src.contains("bloodshot.CaptionWord { text: \"five\", start_ns: 550000000, end_ns: 800000000 }")
+    assert src.contains("bloodshot.CaptionWord { text: \"five\", start_ns: 550000000, end_ns: 800000000, from: 9, to: 11 }")
     assert src.contains("Never ship")
 }

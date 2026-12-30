@@ -1,0 +1,15 @@
+# date_utc 2026-12-30T17:15:09Z   seed 1   voices: en=arthur fr=camille   each line is the tool's own report
+# en: Every industry has problems worth solving. You know the industry. We build the software.
+# fr: Chaque industrie a des problèmes qui méritent d'être résolus. Vous connaissez l'industrie. Nous construisons le logiciel.
+en threads=1 plain    en-t1.wav: 4.58 s of audio in 1146 ms (RTF 0.250), CPU
+en threads=1 --stream en-t1-stream.wav: 4.58 s of audio in 1141 ms (RTF 0.249), first audio 189.0 ms, CPU
+fr threads=1 plain    fr-t1.wav: 6.22 s of audio in 1624 ms (RTF 0.261), CPU
+fr threads=1 --stream fr-t1-stream.wav: 6.22 s of audio in 2026 ms (RTF 0.326), first audio 347.3 ms, CPU
+en threads=8 plain    en-t8.wav: 4.58 s of audio in 452 ms (RTF 0.099), CPU
+en threads=8 --stream en-t8-stream.wav: 4.58 s of audio in 497 ms (RTF 0.109), first audio 61.6 ms, CPU
+fr threads=8 plain    fr-t8.wav: 6.22 s of audio in 565 ms (RTF 0.091), CPU
+fr threads=8 --stream fr-t8-stream.wav: 6.22 s of audio in 602 ms (RTF 0.097), first audio 91.6 ms, CPU
+en threads=16 plain    en-t16.wav: 4.58 s of audio in 35522 ms (RTF 7.756), CPU
+en threads=16 --stream en-t16-stream.wav: 4.58 s of audio in 32468 ms (RTF 7.089), first audio 4572.6 ms, CPU
+fr threads=16 plain    fr-t16.wav: 6.22 s of audio in 49106 ms (RTF 7.895), CPU
+fr threads=16 --stream fr-t16-stream.wav: 6.22 s of audio in 65778 ms (RTF 10.575), first audio 8751.7 ms, CPU

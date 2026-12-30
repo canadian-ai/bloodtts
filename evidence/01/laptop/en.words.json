@@ -1,0 +1,28 @@
+{
+  "stub": false,
+  "engine": "neutts 2.1.0",
+  "language": "en",
+  "sample_rate": 24000,
+  "seconds": 4.460,
+  "first_audio_ms": 54.1,
+  "total_ms": 632.4,
+  "rtf": 0.142,
+  "cut_short": false,
+  "text": "Every industry has problems worth solving. You know the industry. We build the software.",
+  "words": [
+    {"index": 0, "text": "Every", "start_s": 0.000, "end_s": 0.340, "src_begin": 0, "src_end": 5},
+    {"index": 1, "text": "industry", "start_s": 0.340, "end_s": 0.780, "src_begin": 6, "src_end": 14},
+    {"index": 2, "text": "has", "start_s": 0.780, "end_s": 0.960, "src_begin": 15, "src_end": 18},
+    {"index": 3, "text": "problems", "start_s": 1.000, "end_s": 1.440, "src_begin": 19, "src_end": 27},
+    {"index": 4, "text": "worth", "start_s": 1.440, "end_s": 1.680, "src_begin": 28, "src_end": 33},
+    {"index": 5, "text": "solving.", "start_s": 1.680, "end_s": 2.120, "src_begin": 34, "src_end": 42},
+    {"index": 6, "text": "You", "start_s": 2.180, "end_s": 2.340, "src_begin": 43, "src_end": 46},
+    {"index": 7, "text": "know", "start_s": 2.340, "end_s": 2.580, "src_begin": 47, "src_end": 51},
+    {"index": 8, "text": "the", "start_s": 2.580, "end_s": 2.740, "src_begin": 52, "src_end": 55},
+    {"index": 9, "text": "industry.", "start_s": 2.740, "end_s": 3.300, "src_begin": 56, "src_end": 65},
+    {"index": 10, "text": "We", "start_s": 3.320, "end_s": 3.500, "src_begin": 66, "src_end": 68},
+    {"index": 11, "text": "build", "start_s": 3.500, "end_s": 3.740, "src_begin": 69, "src_end": 74},
+    {"index": 12, "text": "the", "start_s": 3.740, "end_s": 3.840, "src_begin": 75, "src_end": 78},
+    {"index": 13, "text": "software.", "start_s": 3.840, "end_s": 4.400, "src_begin": 79, "src_end": 88}
+  ]
+}

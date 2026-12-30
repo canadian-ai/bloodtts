@@ -1,0 +1,359 @@
+/// The narrated CAI story: one film source for both languages. Every scene change and most moves start when a
+/// sentence or a word is spoken, read from the cues `bloodtts render` wrote, so a new take needs no re-timing.
+namespace bloodshot.narrated
+
+priv const VOID: ui.Color = ui.Color.srgb(22u8, 23u8, 23u8, 1.0)
+priv const CHARCOAL: ui.Color = ui.Color.srgb(44u8, 47u8, 46u8, 1.0)
+priv const SLATE: ui.Color = ui.Color.srgb(58u8, 63u8, 61u8, 1.0)
+priv const ZINC: ui.Color = ui.Color.srgb(164u8, 171u8, 168u8, 1.0)
+priv const PEARL: ui.Color = ui.Color.srgb(239u8, 240u8, 240u8, 1.0)
+priv const EMERALD: ui.Color = ui.Color.srgb(15u8, 123u8, 78u8, 1.0)
+priv const DIM: ui.Color = ui.Color.srgb(104u8, 111u8, 108u8, 1.0)
+
+priv const SERIF: u8 = 40u8
+priv const SANS: u8 = 41u8
+priv const SEMI: u8 = 42u8
+priv const MONO: u8 = 43u8
+
+priv const LEFT: f32 = 72.0
+priv const WIDE: f32 = 816.0
+priv const SENTENCES: u64 = 20
+
+/// On-screen words. The captions carry the narration; these name what the picture shows.
+pub struct Copy {
+    pub known: str
+    pub missing: str
+    pub studio: Vec<str>
+    pub you: str
+    pub you_bring: str
+    pub we: str
+    pub we_bring: Vec<str>
+    pub we_keys: Vec<str>
+    pub example: str
+    pub hour: str
+    pub rate: str
+    pub total: str
+    pub before: str
+    pub day_one: str
+    pub day_last: str
+    pub days: str
+    pub described: str
+    pub tested: str
+    pub small: str
+    pub site: str
+    pub tools: Vec<str>
+    pub tool_keys: Vec<str>
+    pub platform: str
+    pub more: str
+    pub close: Vec<str>
+    pub help: str
+    pub credits: Vec<str>
+}
+
+pub struct Film {
+    pub t: Copy
+    pub captions: Vec<bloodshot.CaptionLine>
+    pub style: bloodshot.CaptionStyle
+    pub at: Vec<u64>
+    pub we_at: Vec<u64>
+    pub tool_at: Vec<u64>
+    pub cuts: Vec<u64>
+    pub total_w: f32
+    pub name_w: f32
+    pub last_w: f32
+    pub tested_w: f32
+    pub days_w: f32
+    pub stand_in: bool
+}
+
+priv fn ease(t: u64, from: u64, dur: u64) -> f32 { bloodshot.ease_window(t, from, bloodshot.ms(dur)) }
+
+priv fn panel(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, fill: ui.Color) {
+    let _ = bloodshot.draw_panel_spec(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { fill })
+}
+
+priv fn frame(mut v: ui.View<bloodshot.PreviewMsg>, key: str, x: f32, y: f32, w: f32, h: f32, ink: ui.Color, width: f32) {
+    let _ = bloodshot.draw_panel_spec(mut v, key, ui.Rect.new(x, y, w, h), bloodshot.PanelSpec { border: ink, border_w: width })
+}
+
+priv fn say(mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage, key: str, text: str, x: f32, y: f32, size: f32, face: u8, ink: ui.Color) {
+    let spec = bloodshot.TextSpec { x, y, size_pt: size, face, ink }
+    // Every Plex Mono glyph is 0.6 em wide; bytes are never fewer than glyphs, so the box always fits.
+    if face == MONO { bloodshot.draw_text_wide(mut v, mut s, key, text, text.len().to_f32() * size * 0.6, spec) }
+    else { bloodshot.draw_text_spec(mut v, mut s, key, text, spec) }
+}
+
+/// A line that rises through its own mask when it is due.
+priv fn rise(mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage, key: str, text: str, x: f32, y: f32, size: f32, face: u8, ink: ui.Color, t: u64, due: u64) {
+    bloodshot.draw_masked_rise_spec(mut v, mut s, key, text, bloodshot.MaskedRiseSpec {
+        x, y, size_pt: size, face, ink, progress: ease(t, due, 420), lift_pt: size * 0.8
+    })
+}
+
+/// 1: a wall of industries, each with a known problem; one square stays empty until the team is named.
+priv fn problem(f: Film, t: u64, mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage) {
+    let cols: u64 = 17
+    let rows: u64 = 4
+    let step = 48.4
+    let lit = bloodshot.ramp(t, f.at[0], f.at[2] - f.at[0]) * (cols * rows).to_f32() * 1.12
+    for r in 0..rows {
+        for c in 0..cols {
+            let i = r * cols + c
+            // Scatter the order with a fixed stride so the wall fills everywhere at once.
+            let order = (i * 29 % (cols * rows)).to_f32()
+            let x = LEFT + c.to_f32() * step
+            let y = 214.0 + r.to_f32() * step
+            if r == 2 && c == 11 {
+                frame(mut v, "gap", x, y, 40.0, 40.0, bloodshot.mix_color(SLATE, EMERALD, ease(t, f.at[2], 300)), 2.0)
+            } else {
+                panel(mut v, "cell$i", x, y, 40.0, 40.0, bloodshot.mix_color(CHARCOAL, ZINC, bloodshot.smoother(lit - order)))
+            }
+        }
+    }
+    if t < f.at[2] { rise(mut v, mut s, "known", f.t.known, LEFT, 92.0, 62.0, SERIF, PEARL, t, f.at[0]) }
+    else { rise(mut v, mut s, "missing", f.t.missing, LEFT, 92.0, 62.0, SERIF, PEARL, t, f.at[2]) }
+}
+
+/// 2: who does what.
+priv fn studio(f: Film, t: u64, mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage) {
+    if t < f.at[4] {
+        for i in 0..f.t.studio.len() {
+            rise(mut v, mut s, "studio$i", f.t.studio[i], LEFT, 130.0 + i.to_f32() * 92.0, 78.0, SERIF, VOID, t, f.at[3] + bloodshot.ms(i * 260))
+        }
+        return
+    }
+    let right: f32 = 452.0
+    panel(mut v, "rule", right - 40.0, 96.0, 1.5, 300.0 * ease(t, f.at[4], 500), ZINC)
+    say(mut v, mut s, "you", f.t.you, LEFT, 92.0, 20.0, SEMI, DIM)
+    rise(mut v, mut s, "bring", f.t.you_bring, LEFT, 122.0, 54.0, SERIF, VOID, t, f.at[4])
+    if t >= f.at[5] {
+        say(mut v, mut s, "we", f.t.we, right, 92.0, 20.0, SEMI, DIM)
+        for i in 0..f.t.we_bring.len() {
+            rise(mut v, mut s, "we$i", f.t.we_bring[i], right, 122.0 + i.to_f32() * 68.0, 54.0, SERIF, VOID, t, f.we_at[i])
+        }
+    }
+}
+
+/// 3: three hours, what they cost, and the date the software arrives.
+priv fn quote(f: Film, t: u64, mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage) {
+    say(mut v, mut s, "eg", f.t.example, LEFT, 60.0, 15.0, MONO, ZINC)
+    if t < f.at[8] {
+        for i in 0..3 {
+            let up = ease(t, f.at[6] + bloodshot.ms(900 + i * 420), 460)
+            let x = LEFT + i.to_f32() * 124.0
+            let h = 250.0 * up
+            panel(mut v, "hour$i", x, 390.0 - h, 108.0, h, bloodshot.mix_color(SLATE, PEARL, ease(t, f.at[7], 400)))
+            if up > 0.9 {
+                let ink = bloodshot.mix_color(PEARL, VOID, ease(t, f.at[7], 400))
+                say(mut v, mut s, "h$i", f.t.hour, x + 14.0, 350.0, 20.0, SEMI, ink)
+                if t >= f.at[7] { rise(mut v, mut s, "r$i", f.t.rate, x + 14.0, 152.0, 26.0, SERIF, VOID, t, f.at[7] + bloodshot.ms(i * 160)) }
+            }
+        }
+        let due = f.at[7] + bloodshot.ms(900)
+        if t >= due {
+            rise(mut v, mut s, "total", f.t.total, LEFT + WIDE - f.total_w, 150.0, 150.0, SERIF, PEARL, t, due)
+            say(mut v, mut s, "before", f.t.before, LEFT + WIDE - f.total_w + 6.0, 346.0, 20.0, SANS, bloodshot.with_alpha(ZINC, ease(t, due + bloodshot.ms(300), 300)))
+        }
+        return
+    }
+    let go = ease(t, f.at[8] + bloodshot.ms(300), 4200)
+    let done = ease(t, f.at[9], 420)
+    panel(mut v, "track", LEFT, 268.0, WIDE, 3.0, SLATE)
+    panel(mut v, "run", LEFT, 268.0, WIDE * go, 3.0, PEARL)
+    panel(mut v, "start", LEFT, 256.0, 27.0, 27.0, PEARL)
+    panel(mut v, "stop", LEFT + WIDE - 27.0, 256.0, 27.0, 27.0, bloodshot.mix_color(SLATE, EMERALD, done))
+    rise(mut v, mut s, "d1", f.t.day_one, LEFT, 184.0, 44.0, SERIF, PEARL, t, f.at[8])
+    say(mut v, mut s, "d1n", f.t.described, LEFT, 300.0, 20.0, SANS, ZINC)
+    if t >= f.at[9] {
+        let edge = LEFT + WIDE
+        rise(mut v, mut s, "d2", f.t.day_last, edge - f.last_w, 184.0, 44.0, SERIF, PEARL, t, f.at[9])
+        say(mut v, mut s, "d2n", f.t.tested, edge - f.tested_w, 300.0, 20.0, SANS, bloodshot.with_alpha(ZINC, done))
+        say(mut v, mut s, "days", f.t.days, LEFT + (WIDE - f.days_w) * 0.5, 232.0, 18.0, MONO, bloodshot.with_alpha(PEARL, done))
+    }
+}
+
+/// 4: a site first, then the tools that plug into it, each on its own word.
+priv fn start(f: Film, t: u64, mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage) {
+    rise(mut v, mut s, "small", f.t.small, LEFT, 72.0, 58.0, SERIF, VOID, t, f.at[10])
+    let build = ease(t, f.at[10] + bloodshot.ms(500), 700)
+    panel(mut v, "page", LEFT, 176.0, 360.0, 226.0 * build, VOID)
+    if build > 0.98 {
+        for i in 0..3 { panel(mut v, "dot$i", LEFT + 16.0 + i.to_f32() * 13.0, 188.0, 7.0, 7.0, SLATE) }
+        say(mut v, mut s, "site", f.t.site, LEFT + 20.0, 216.0, 26.0, SERIF, PEARL)
+        for i in 0..3 {
+            let w = [250.0f32, 286.0, 190.0]
+            panel(mut v, "line$i", LEFT + 20.0, 268.0 + i.to_f32() * 17.0, w[i] * ease(t, f.at[11] + bloodshot.ms(i * 130), 420), 7.0, SLATE)
+        }
+        panel(mut v, "button", LEFT + 20.0, 346.0, 96.0 * ease(t, f.at[11] + bloodshot.ms(500), 360), 30.0, EMERALD)
+    }
+    for i in 0..f.t.tools.len() {
+        let due = f.tool_at[i]
+        if t >= due {
+            let y = 176.0 + i.to_f32() * 58.0
+            let k = ease(t, due, 320)
+            panel(mut v, "wire$i", LEFT + 360.0, y + 25.0, 88.0 * k, 2.0, VOID)
+            if k > 0.55 {
+                frame(mut v, "tool$i", 520.0, y, 368.0, 52.0, VOID, 1.5)
+                rise(mut v, mut s, "tn$i", f.t.tools[i], 542.0, y + 8.0, 28.0, SERIF, VOID, t, due + bloodshot.ms(140))
+            }
+        }
+    }
+}
+
+/// 5: each build widens the base the next one stands on.
+priv fn platform(f: Film, t: u64, mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage) {
+    let span = (f.at[14] - f.at[12]) / 6
+    for i in 0..6 {
+        let due = f.at[12] + span * i
+        let k = ease(t, due, 520)
+        let w = (260.0 + i.to_f32() * 111.2) * k
+        let ink = if i == 5 { EMERALD } else { bloodshot.mix_color(SLATE, ZINC, i.to_f32() / 5.0) }
+        panel(mut v, "layer$i", LEFT, 208.0 + i.to_f32() * 33.0, w, 26.0, ink)
+    }
+    if t >= f.at[14] { rise(mut v, mut s, "more", f.t.more, LEFT, 92.0, 62.0, SERIF, PEARL, t, f.at[14]) }
+    else if t >= f.at[13] { rise(mut v, mut s, "one", f.t.platform, LEFT, 92.0, 62.0, SERIF, PEARL, t, f.at[13]) }
+}
+
+/// 6: three short lines, one per sentence.
+priv fn close(f: Film, t: u64, mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage) {
+    for i in 0..f.t.close.len() {
+        rise(mut v, mut s, "close$i", f.t.close[i], LEFT, 104.0 + i.to_f32() * 88.0, 56.0, SERIF, VOID, t, f.at[15 + i])
+    }
+}
+
+/// 7: the two tools lock into the mark, then the name and the credits.
+priv fn sign(f: Film, t: u64, mut v: ui.View<bloodshot.PreviewMsg>, mut s: bloodshot.Stage) {
+    let size: f32 = 150.0
+    let x = LEFT
+    let y: f32 = 112.0
+    let go = ease(t, f.at[18] - bloodshot.ms(120), 620)
+    let disc = ease(t, f.at[18] + bloodshot.ms(440), 360)
+    let off = 58.0 * (1.0 - go)
+    if disc < 0.999 {
+        s.image(2u32, ui.Rect.new(x - off, y + off, size, size), go * (1.0 - disc))
+        s.image(3u32, ui.Rect.new(x + off, y - off, size, size), go * (1.0 - disc))
+    }
+    if disc > 0.001 { s.image(1u32, ui.Rect.new(x, y, size, size), disc) }
+    let tx = x + size + 40.0
+    rise(mut v, mut s, "name", "CANADIAN", tx, 128.0, 52.0, SERIF, PEARL, t, f.at[18] + bloodshot.ms(260))
+    rise(mut v, mut s, "ai", "AI", tx + f.name_w + 14.0, 128.0, 52.0, SANS, PEARL, t, f.at[18] + bloodshot.ms(340))
+    rise(mut v, mut s, "help", f.t.help, tx, 200.0, 32.0, SANS, ZINC, t, f.at[19])
+    let shown = ease(t, f.at[19] + bloodshot.ms(500), 400)
+    for i in 0..f.t.credits.len() {
+        say(mut v, mut s, "credit$i", f.t.credits[i], LEFT, 326.0 + i.to_f32() * 20.0, 12.0, MONO, bloodshot.with_alpha(ZINC, shown))
+    }
+}
+
+impl bloodshot.Painter for Film {
+    fn draw(f: Film, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        let t = sample.t_ns
+        let scene: u64 = 0
+        for cut in f.cuts { if t >= cut { scene = scene + 1 } }
+        let pale = scene % 2 == 1
+        let root = v.style(ui.Style { bg: .Some(if pale { PEARL } else { VOID }) })
+        v.stack("root", ui.Box { style: root, w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut v =>
+            if scene == 0 { problem(f, t, mut v, mut stage) }
+            else if scene == 1 { studio(f, t, mut v, mut stage) }
+            else if scene == 2 { quote(f, t, mut v, mut stage) }
+            else if scene == 3 { start(f, t, mut v, mut stage) }
+            else if scene == 4 { platform(f, t, mut v, mut stage) }
+            else if scene == 5 { close(f, t, mut v, mut stage) }
+            else { sign(f, t, mut v, mut stage) }
+            bloodshot.draw_caption_lines(mut v, mut stage, f.captions, t, f.style,
+                if pale { VOID } else { PEARL }, if pale { ui.Color.srgb(146u8, 152u8, 149u8, 1.0) } else { DIM }, EMERALD)
+            if f.stand_in { say(mut v, mut stage, "stub", "STAND-IN ENGINE: TONES, NOT SPEECH", 560.0, 20.0, 14.0, MONO, ui.Color.srgb(220u8, 60u8, 60u8, 1.0)) }
+        }
+    }
+}
+
+/// When each sentence starts, from the cues: a cue that follows one ending in `.`, `!` or `?` opens a sentence.
+priv fn sentence_starts(cues: [bloodshot.CaptionCue]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let open = true
+    for cue in cues {
+        if open { out.push(cue.start_ns) }
+        open = cue.text.ends_with(".") || cue.text.ends_with("!") || cue.text.ends_with("?")
+    }
+    out
+}
+
+/// When a written word that starts with `key` is spoken inside a window; without one, an even share of the window.
+priv fn word_at(lines: [bloodshot.CaptionLine], key: str, from: u64, until: u64, i: u64, n: u64) -> u64 {
+    for line in lines {
+        for token in line.tokens {
+            if token.start_ns >= from && token.start_ns < until && token.text.starts_with(key) { return token.start_ns }
+        }
+    }
+    from + (until - from) * (i + 1) / (n + 2)
+}
+
+pub fn scene(copy: Copy, cues: Vec<bloodshot.CaptionCue>, duration_ns: u64, stand_in: bool, wav: str) -> bloodshot.Scene<Film>
+    needs { std.sys.Fs, bloodshot.TextHost } fails { bloodshot.Error } {
+    let faces = [(SERIF, "PlayfairDisplay-Bold.ttf"), (SANS, "Inter-Medium.ttf"), (SEMI, "Inter-SemiBold.ttf")]
+    let fonts: Vec<bloodshot.FontSpec> = []
+    for (slot, file) in faces {
+        let path = "assets/bloodtts/$file"
+        if !bloodshot.register_font_file(path, slot) { fail bloodshot.err(.Io, "cannot load $path") }
+        fonts.push(bloodshot.FontSpec { slot, spec: path })
+    }
+    let mono = "assets/fonts/ibm-plex-mono-400.ttf"
+    if !bloodshot.register_font_file(mono, MONO) { fail bloodshot.err(.Io, "cannot load $mono") }
+    fonts.push(bloodshot.FontSpec { slot: MONO, spec: mono })
+
+    let style = bloodshot.CaptionStyle { x: LEFT, y: 446.0, size_pt: 22.0, face: MONO }
+    let lines = bloodshot.caption_lines(cues, style)
+    let at = sentence_starts(cues)
+    if at.len() != SENTENCES { fail bloodshot.err(.Timeline, "the script has ${at.len()} sentences, this film is cut for $SENTENCES") }
+
+    let we_at: Vec<u64> = []
+    for i in 0..copy.we_keys.len() { we_at.push(word_at(lines, copy.we_keys[i], at[5], at[6], i, copy.we_keys.len())) }
+    let tool_at: Vec<u64> = []
+    for i in 0..copy.tool_keys.len() { tool_at.push(word_at(lines, copy.tool_keys[i], at[11], at[12], i, copy.tool_keys.len())) }
+
+    // Cut a breath before the sentence that opens each scene.
+    let cuts: Vec<u64> = []
+    for i in [3u64, 6, 10, 12, 15, 18] { cuts.push(at[i] - bloodshot.ms(140)) }
+    let total_w = bloodshot.exact_advance(copy.total, 150.0, SERIF)
+    let name_w = bloodshot.exact_advance("CANADIAN", 52.0, SERIF)
+    let last_w = bloodshot.exact_advance(copy.day_last, 44.0, SERIF)
+    let tested_w = bloodshot.exact_advance(copy.tested, 20.0, SANS)
+    let days_w = bloodshot.exact_advance(copy.days, 18.0, MONO)
+    let seq = bloodshot.Seq.new()
+    let names = ["Problem", "Studio", "Quote", "Start small", "Platform", "Close", "Sign"]
+    let _ = seq.beat(names[0])
+    for i in 0..cuts.len() {
+        seq.seek(cuts[i])
+        let _ = seq.beat(names[i + 1])
+    }
+    let end = duration_ns + bloodshot.ms(1600)
+    seq.seek(end)
+    bloodshot.Scene<Film> {
+        title: "Narrated", duration_ns: end, tl: seq.compile_timeline()?
+        spec: bloodshot.CanvasSpec { fps: bloodshot.Fps(30u32), ..bloodshot.CanvasSpec.hd1080p60() }
+        images: [
+            bloodshot.ImageSpec { slot: 1u32, path: "assets/bloodtts/mark.png" },
+            bloodshot.ImageSpec { slot: 2u32, path: "assets/bloodtts/tool-bl.png" },
+            bloodshot.ImageSpec { slot: 3u32, path: "assets/bloodtts/tool-tr.png" },
+        ]
+        fonts, cuts: cuts.clone()
+        rig: Film { t: copy.clone(), captions: lines, style, at, we_at, tool_at, cuts, total_w, name_w, last_w, tested_w, days_w, stand_in }
+        audio: [bloodshot.AudioClip.single(wav)]
+    }
+}
+
+/// The film's command line, for the two `main`s.
+pub fn run(copy: Copy, cues: Vec<bloodshot.CaptionCue>, duration_ns: u64, stand_in: bool, wav: str) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(std.os.args())? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        match params.finish()? {
+            .Some(opts) => bloodshot.run_scene_cli(scene(copy, cues, duration_ns, stand_in, wav)?, opts)
+            .None => 0u8
+        }
+    } catch {
+        e => { std.sys.Stdio.eprintln("Narrated: ${e.detail}"); 1u8 }
+    }
+}

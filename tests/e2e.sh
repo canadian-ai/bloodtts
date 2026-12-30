@@ -111,7 +111,7 @@ done
 if command -v blood > /dev/null; then
     mkdir -p "$OUT/cuecheck/src"
     printf 'Package { name: "cuecheck" }\n' > "$OUT/cuecheck/package.blood"
-    printf 'namespace bloodshot\npub struct CaptionWord { pub text: str = "", pub start_ns: u64 = 0, pub end_ns: u64 = 0 }\npub struct CaptionCue { pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub words: Vec<CaptionWord> = [], pub text: str = "" }\n' > "$OUT/cuecheck/src/types.blood"
+    printf 'namespace bloodshot\npub struct CaptionWord { pub text: str = "", pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub from: u64 = 0, pub to: u64 = 0 }\npub struct CaptionCue { pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub words: Vec<CaptionWord> = [], pub text: str = "" }\n' > "$OUT/cuecheck/src/types.blood"
     cp "$OUT/film-en/narration.cues.blood" "$OUT/cuecheck/src/en.blood"; cp "$OUT/film-fr/narration.cues.blood" "$OUT/cuecheck/src/fr.blood"
     printf 'namespace cuecheck\ntest "cues load" {\n    let en = bloodshot.narration_en.cues()\n    let fr = bloodshot.narration_fr.cues()\n    assert en.len() > 20 && fr.len() > 20\n    assert en[0].words.len() > 0 && en[0].start_ns < en[0].end_ns\n    assert bloodshot.narration_fr.DURATION_NS > 60000000000\n}\n' > "$OUT/cuecheck/src/cue_tests.blood"
     (cd "$OUT/cuecheck" && blood test 2>&1 | tail -1 | grep -q "passed=1 failed=0") && ok || bad "the generated Bloodshot cues don't compile or load: $(cd "$OUT/cuecheck" && blood test 2>&1 | tail -5)"

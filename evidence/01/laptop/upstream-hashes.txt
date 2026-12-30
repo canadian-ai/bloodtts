@@ -1,0 +1,14 @@
+neutts   dfd1c3c88297c190f69ca6b7f7b3431373a211fa  runtime 2.1.0
+ggml     d9fe7bff3d2bf4d077e25c654486d02c321734aa
+sha256   bd94b97b12bd2f5f70a2d54b51e74a4a9cc057f18684f51492b51f2a8fef2fe9  LICENSE
+sha256   bd94b97b12bd2f5f70a2d54b51e74a4a9cc057f18684f51492b51f2a8fef2fe9  runtime/LICENSE
+sha256   c7b1faa988274503bb5e46a2992e09296e8a8cfa13d2c414d93bd7d5a9d1c39d  runtime/include/neutts.h
+sha256   19415f79c711d6493035ffd7213dbc7e43da30f3ca4c277047f28612fea70c75  THIRD_PARTY_NOTICES.md
+sha256   0936929df5c4b402eb50ec55a58abc73e85e906d4c1942e4e938d7f55b3ae1dd  runtime/THIRD_PARTY_NOTICES.md
+sha256   70269ae8443989c559e65ff56c9d2e30bc9dd5f64bd411f4cc375f782011a48e  neutts/voices/amelia.mtv (matches pin)
+sha256   695b56bd17746bbe4a361a767b16325086f1c80012b412a7e71ca403f6152b65  neutts/voices/arthur.mtv (matches pin)
+sha256   40803ece455a4b124c60212cee381cecb121b52a790bd5ebd4b898ee49b962a0  neutts/voices/camille.mtv (matches pin)
+sha256   20858b7ca7064ee1c8b44224b1f1870ec3fa6598b41e95635b438256ccd3c3c4  neutts/voices/elise.mtv (matches pin)
+sha256   695f293111e0cb258c0b1f9384f84c8825c9d9c255ea140c8da04462710a25bf  neutts/voices/louis.mtv (matches pin)
+sha256   1e4c43d6a50ba9e9f0c074ce9383d772e352a80f75b6c2a681a1a3d8073fb361  neutts/voices/nora.mtv (matches pin)
+sha256   48f770a796dad643db58cdfca0c63c14832e18c2eea629d8372e19a0b6e529c4  neutts/voices/voices.json (matches pin)

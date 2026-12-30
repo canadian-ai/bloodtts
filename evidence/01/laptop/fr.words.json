@@ -1,0 +1,30 @@
+{
+  "stub": false,
+  "engine": "neutts 2.1.0",
+  "language": "fr",
+  "sample_rate": 24000,
+  "seconds": 6.740,
+  "first_audio_ms": 82.9,
+  "total_ms": 761.3,
+  "rtf": 0.113,
+  "cut_short": false,
+  "text": "Chaque industrie a des problèmes qui méritent d'être résolus. Vous connaissez l'industrie. Nous construisons le logiciel.",
+  "words": [
+    {"index": 0, "text": "Chaque", "start_s": 0.000, "end_s": 0.420, "src_begin": 0, "src_end": 6},
+    {"index": 1, "text": "industrie", "start_s": 0.420, "end_s": 1.080, "src_begin": 7, "src_end": 16},
+    {"index": 2, "text": "a", "start_s": 1.120, "end_s": 1.220, "src_begin": 17, "src_end": 18},
+    {"index": 3, "text": "des", "start_s": 1.220, "end_s": 1.380, "src_begin": 19, "src_end": 22},
+    {"index": 4, "text": "problèmes", "start_s": 1.380, "end_s": 1.880, "src_begin": 23, "src_end": 33},
+    {"index": 5, "text": "qui", "start_s": 1.880, "end_s": 2.020, "src_begin": 34, "src_end": 37},
+    {"index": 6, "text": "méritent", "start_s": 2.020, "end_s": 2.440, "src_begin": 38, "src_end": 47},
+    {"index": 7, "text": "d'être", "start_s": 2.440, "end_s": 2.740, "src_begin": 48, "src_end": 55},
+    {"index": 8, "text": "résolus.", "start_s": 2.740, "end_s": 3.300, "src_begin": 56, "src_end": 65},
+    {"index": 9, "text": "Vous", "start_s": 3.380, "end_s": 3.580, "src_begin": 66, "src_end": 70},
+    {"index": 10, "text": "connaissez", "start_s": 3.580, "end_s": 4.100, "src_begin": 71, "src_end": 81},
+    {"index": 11, "text": "l'industrie.", "start_s": 4.100, "end_s": 4.860, "src_begin": 82, "src_end": 94},
+    {"index": 12, "text": "Nous", "start_s": 4.920, "end_s": 5.100, "src_begin": 95, "src_end": 99},
+    {"index": 13, "text": "construisons", "start_s": 5.100, "end_s": 5.780, "src_begin": 100, "src_end": 112},
+    {"index": 14, "text": "le", "start_s": 5.780, "end_s": 5.920, "src_begin": 113, "src_end": 115},
+    {"index": 15, "text": "logiciel.", "start_s": 5.920, "end_s": 6.660, "src_begin": 116, "src_end": 125}
+  ]
+}

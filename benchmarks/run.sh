@@ -51,7 +51,7 @@ export BLOODTTS_MODELS="$MODELS" BLOODTTS_DATA="$DATA" BLOODTTS_VOICES="$SRC/neu
     echo "runs       $RUNS per row (pass 0 is the cold one)"
     echo "binary     $(wc -c < "$BIN" | tr -d ' ') bytes dist/bloodtts"
     echo "weights    $(cat "$MODELS"/neutts-backbone-q8_0.gguf "$MODELS"/neutts-decoder-q8_0.gguf | wc -c | tr -d ' ') bytes (backbone + decoder)"
-    echo "native     $(grep -c -- '-march=native' "$WORK/build/build.ninja" 2> /dev/null || echo 0) upstream build rules use -march=native"
+    echo "native     $(cat "$WORK/build/build.ninja" "$WORK/build/compile_commands.json" 2> /dev/null | grep -c -- '-march=native' || true) upstream build rules use -march=native"
 } > "$OUT/machine.txt"
 cat "$OUT/machine.txt"
 

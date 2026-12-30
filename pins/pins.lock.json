@@ -70,9 +70,17 @@
       "neutts-voice-encoder-q8_0.gguf (50 MB, only to clone a new voice; Apache 2.0 as a whole)"
     ],
     "sha256": {
-      "status": "MISSING",
-      "why": "The repo is gated behind accepted terms and huggingface.co was not reachable from the machine that ran task 01. No weights were downloaded.",
-      "how_to_fill": "On a machine with authorised weights run scripts/pin-model-checksums.sh <models-folder>. It copies hashes only, never files."
+      "status": "PINNED",
+      "pinned_at": "2026-12-30",
+      "checked_against_upstream_sha256sums": "yes",
+      "files": {
+        "neutts-backbone-q8_0.gguf": "03385d49ed39ff33cb560cb996b4d687c2bd504d9f9cc4bc1e829ee6deb7c119",
+        "neutts-decoder-q8_0.gguf": "3d08dd4dc9ba827b15aa14dc6e3f84bf5fee78d72f4e70ceb204090025bdc72d"
+      },
+      "bytes": {
+        "neutts-backbone-q8_0.gguf": 54083840,
+        "neutts-decoder-q8_0.gguf": 24452704
+      }
     }
   },
   "voices": {

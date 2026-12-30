@@ -1,0 +1,9 @@
+date_utc   2026-12-30T17:21:47Z
+engine     real (bloodtts 0.1.0 (engine: NeuTTS Mini 1 (Neuphonic), 2.1.0))
+kernel     Linux 6.6.114.1-microsoft-standard-WSL2 x86_64
+cpu        AMD Ryzen 7 4800H with Radeon Graphics, 16 logical cores, virtualised: yes
+threads    1 4 8
+runs       21 per row (pass 0 is the cold one)
+binary     9790408 bytes dist/bloodtts
+weights    78536544 bytes (backbone + decoder)
+native     17 upstream build rules use -march=native

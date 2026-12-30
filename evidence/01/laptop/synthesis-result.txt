@@ -1,0 +1,3 @@
+status   OK: spoken with authorised local weights
+date_utc 2026-12-30T17:18:30Z
+samples  en.wav + en.words.json, fr.wav + fr.words.json: each pair from one call (threads=8, seed 1), contract checked
