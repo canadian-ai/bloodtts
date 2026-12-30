@@ -26,7 +26,7 @@
       "source": "workspace.blood `toolchain` field and README at the pinned tag"
     },
     "licence": "MIT (c) 2026 Anomaly",
-    "role": "Film compiler for task 03. It pins its own Blood compiler (0.0.23), which is NOT the 0.0.28 used for the bindings.",
+    "role": "Film compiler. It pins its own Blood compiler (0.0.23), which is NOT the 0.0.28 used for the bindings.",
     "build_status": "Not built: no Vulkan driver and no access to its release host on the machine used. Its 0.0.23 compiler was not installed."
   },
   "neutts": {

@@ -1,6 +1,6 @@
 # 02 · Blood bindings and streaming
 
-Task `m17bdhhd0jtz11azg9tdcx8c9s8n2rfx`. Design: [design.md](design.md).
+Design: [design.md](design.md).
 
 ## What exists
 

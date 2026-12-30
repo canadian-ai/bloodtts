@@ -1,10 +1,9 @@
 # 06 · CLI, npm launcher, localhost endpoint and MCP
 
-Task `m179wycmg24kh7tar5v6jzw65s8n2e39`. **Staged, not published.** The brief makes this task conditional on a
-positive decision in task 04, which is now "go" ([04-benchmarks.md](04-benchmarks.md)). Publishing still waits for the founder.
+**Not on npm yet.** Build it from this repository.
 `npm/package.json` is `"private": true`, so `npm publish` refuses it.
 
-## What is staged
+## What is here
 
 | Piece | Where | What it does |
 | --- | --- | --- |
@@ -25,7 +24,7 @@ Neuphonic's library linked the program is about 9.9 MB on Linux x86-64.
 BloodTTS ships no weights and no downloader, and reads no token. `setup` tells the user to accept Neuphonic's
 terms with their own Hugging Face account, download with Neuphonic's script, and point `setup` at the folder. If
 upstream's `SHA256SUMS` is beside the files, they must match it; if it is not, `setup` says the files were not
-checked. Whether CAI may host the weights for users is question U4 in the licensing audit.
+checked.
 
 ## The endpoint
 
@@ -69,8 +68,8 @@ Engine, `neutts_normalise`, `en-GB`, Japanese (built off), telemetry (compiled o
 | Model files (54 MB backbone, 24.5 MB decoder; 49 MB voice encoder unused) | Neuphonic | NeuTTS Open License v1.1, gated |
 | Voices | Neuphonic's encodings of FLEURS, VCTK, Common Voice | CC BY 4.0, CC BY-SA 4.0 transcripts, CC0 |
 
-A binary with `libneutts` inside must ship with Neuphonic's `LICENSE` and notices. The staged pack does not carry
-them yet, because the staged binary is the stand-in build. Add them before any real build is packed.
+A binary with `libneutts` inside must ship with Neuphonic's `LICENSE` and notices. The pack here does not carry
+them yet, because its binary is the stand-in build. Add them before any real build is packed.
 
 ## Smoke tests
 

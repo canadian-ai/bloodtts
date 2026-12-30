@@ -1,11 +1,11 @@
-# Task 02 test record, 2026-12-30T13:45:50Z, on the machine in evidence/01/environment.txt
+# Bindings test record, 2026-12-30T13:45:50Z, on the machine in evidence/01/environment.txt
 # Blood: blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)
 
 ## scripts/build.sh --engine real   (Neuphonic's library linked; no weights on this machine)
 == adapter test (real engine)
 skipped: no weights (set BLOODTTS_MODELS=<folder>)
 == blood build (real engine)
-9934544 bytes  /home/claude/bloodtts/dist/bloodtts
+9934544 bytes  dist/bloodtts
 == blood test
 ok listed=0 picked=17 executed=17 passed=17 failed=0 skipped=0 refused=0
 == end-to-end
@@ -17,7 +17,7 @@ links:   libm.so.6 libstdc++.so.6 libgcc_s.so.1 libc.so.6
 == adapter test (stub engine)
 125 checks, 0 failed
 == blood build (stub engine)
-410440 bytes  /home/claude/bloodtts/dist/bloodtts
+410440 bytes  dist/bloodtts
 == blood test
 ok listed=0 picked=17 executed=17 passed=17 failed=0 skipped=0 refused=0
 == end-to-end

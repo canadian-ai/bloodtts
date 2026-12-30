@@ -7,7 +7,7 @@
  *   words_probe --info        (no weights needed: the library's version, sample rate and telemetry state)
  *
  * It is BloodTTS's own file (not Neuphonic's) and uses only runtime/include/neutts.h, unmodified. It exists to
- * fix the shape of the data the Blood bindings (task 02) and the film (task 03) will read:
+ * fix the shape of the data the Blood bindings and the film read:
  *
  *   { "stub", "engine", "language", "sample_rate", "seconds", "first_audio_ms", "total_ms", "rtf", "cut_short",
  *     "text", "words": [ { "index", "text", "start_s", "end_s", "src_begin", "src_end" } ] }

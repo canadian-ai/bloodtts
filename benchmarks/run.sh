@@ -33,7 +33,7 @@ if [[ "$ENGINE" == stub ]]; then
 else
     MODELS="${BLOODTTS_MODELS:-}"; DATA="$WORK/build/neutts-data"; LINK=(-lstdc++ -lm -lpthread -ldl)
     [[ "$(uname -s)" == Darwin ]] && LINK=(-lc++ -framework Accelerate -framework Foundation -framework CoreML)
-    [[ -f "$MODELS/neutts-backbone-q8_0.gguf" ]] || die "no weights: set BLOODTTS_MODELS=<folder> (they were not available to the sprint's agent)"
+    [[ -f "$MODELS/neutts-backbone-q8_0.gguf" ]] || die "no weights: set BLOODTTS_MODELS=<folder>"
 fi
 JOBS="$( (nproc || sysctl -n hw.logicalcpu) 2> /dev/null)"
 [[ -n "$THREADS" ]] || THREADS="$(printf '%s\n' 1 $((JOBS > 2 ? JOBS / 2 : 2)) "$JOBS" | sort -un | tr '\n' ' ')"
@@ -44,7 +44,7 @@ export BLOODTTS_MODELS="$MODELS" BLOODTTS_DATA="$DATA" BLOODTTS_VOICES="$SRC/neu
 {
     echo "date_utc   $(date -u +%FT%TZ)"
     echo "engine     $ENGINE ($("$BIN" version))"
-    echo "kernel     $(uname -srm)"
+    echo "kernel     $(uname -srm | sed -E 's/^(Linux [0-9.]+)[^ ]*/\1/')"
     if [[ "$(uname -s)" == Darwin ]]; then echo "cpu        $(sysctl -n machdep.cpu.brand_string), $(sysctl -n hw.logicalcpu) logical cores"
     else echo "cpu        $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ //'), $(nproc) logical cores, virtualised: $(grep -q hypervisor /proc/cpuinfo && echo yes || echo no)"; fi
     echo "threads    $THREADS"

@@ -1,10 +1,8 @@
 # 04 · Benchmarks and the decision
 
-Task `m176abgcjm8hc1m6vdqnmsrqmn8n2fmq`.
-
 ## Decision
 
-**Go: use BloodTTS with NeuTTS Mini 1 for narrated films. Stop: no native port (task 05).**
+**Go: use BloodTTS with NeuTTS Mini 1 for narrated films. Stop: no [native port](05-native-port.md).**
 
 On the laptop that makes the films it speaks about nine times faster than real time, starts within 60 ms once warm,
 and its captions stay within 65 ms of the voice. Every measure a machine can take is far inside the bar. One is not
@@ -108,12 +106,11 @@ first: French read the letters by their French names, so the script now spells i
 
 ## What is still open
 
-- **Nobody has listened.** The agent that ran this cannot hear. The transcripts above are a machine's
+- **Nobody has listened.** The transcripts above are a machine's
   opinion of the words, not of the voice: accent, rhythm and whether Montréal sounds right to a Quebecer need a
   person. The model has one French tag and no Canadian French voice.
-- **Editing time in CAI Motion was not measured.** The brief ties the decision to it, and it needs a person making a film both
-  ways. What is known: captions come from the same pass as the voice, with no aligning step.
-- **Pocket TTS was not run.** The brief asked for it, so this is a gap, not a result.
+- **Editing time was not measured.** It needs a person making a film both ways. What is known: captions come from the same pass as the voice, with no aligning step.
+- **Pocket TTS was not run.** That is a gap, not a result.
 - **How BloodTTS sounds next to Kokoro.** Its cost is measured below; its sound is for a person to compare.
 - **One machine.** No Mac, no older processor, no GPU.
 
@@ -126,7 +123,7 @@ the bindings cost (0.35 to 0.53 ms per call over C) and nothing about speech.
 
 Written before the run, and unchanged since:
 
-| Measure | Go for the sprint's goal | Stop or change backend |
+| Measure | Go | Stop or change backend |
 | --- | --- | --- |
 | Warm real-time factor at default threads | under 0.5 | over 1.0 |
 | Warm p95 first audio | under 500 ms | over 2 s |
@@ -136,9 +133,9 @@ Written before the run, and unchanged since:
 
 Between the columns: go, with the weak measure written down as the first thing to fix.
 
-A **native port (task 05)** is worth starting only if (a) the above says go, and (b) a profile shows one stage of
+A **[native port](05-native-port.md)** is worth starting only if (a) the above says go, and (b) a profile shows one stage of
 BloodTTS's own code, or one upstream operation, taking a large share of a call. If upstream's library already
-meets the bar, porting it buys nothing and costs the "unmodified upstream" position in the licensing audit.
+meets the bar, porting it buys nothing and costs the "unmodified upstream" position in the [licensing notes](01-licensing-audit.md).
 
 ## Run it
 

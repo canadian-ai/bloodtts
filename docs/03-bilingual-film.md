@@ -1,7 +1,5 @@
 # 03 · The same story in English and French
 
-Task `m17az3rb2k5ez1veghgx8797nd8n2gry`.
-
 ## Status
 
 | Part | State |
@@ -10,11 +8,11 @@ Task `m17az3rb2k5ez1veghgx8797nd8n2gry`.
 | Sentence splitting below the engine's limit | done, tested |
 | PCM stitched with sample offsets | done, tested (no gaps, no overlaps, every sample accounted for) |
 | JSON and SRT export | done, plus Bloodshot cue source |
-| File handoff to Bloodshot with independent compiler pins | done: Bloodshot 0.1.1 compiles the cues and the film with its own Blood 0.0.23 |
+| Files passed to Bloodshot with independent compiler pins | done: Bloodshot 0.1.1 compiles the cues and the film with its own Blood 0.0.23 |
 | Captioned film rendered with Bloodshot, real speech, English | done: 62.7 s, 1920x1080, 30 fps, with the checks described below |
-| The same film in French | done: 75.6 s, same source and settings. It is evidence for this task only: the founder wants the *launch* film narrated in English |
+| The same film in French | done: 75.6 s, same source and settings |
 | Checks a machine can make (words, sync, clipping) | done, below |
-| Listening notes by a person | **not done.** The agent can't hear. |
+| Listening notes by a person | **not done** |
 
 ## The films
 
@@ -23,8 +21,7 @@ the narration's own cues, so a new take or another language needs no re-timing. 
 `narrated_fr.blood` hold only the words on screen. Bloodshot 0.1.1 has no caption drawing of its own, so
 [`captions.blood`](../examples/bloodshot/captions.blood) adds a one-line track that marks the word being spoken.
 
-This is a test film about Canadian AI, as the task asks. The launch film about BloodTTS is a separate one:
-[08-launch-film-format.md](08-launch-film-format.md).
+This is a test film about Canadian AI.
 
 ```sh
 bloodtts render --script examples/script.fr.txt --lang fr --out-dir out/fr
@@ -65,9 +62,9 @@ Two faults only real speech could show, both fixed:
 Before it renders, Bloodshot 0.1.1 checks every frame and stops on any finding. The English film has 1,631, so both were rendered
 with `--no-verify`. They are about style: 710 on motion (mostly things that appear without easing in), 251 on moving text
 that isn't on whole pixels, 243 on contrast, 194 on fast moves that may strobe, 233 on padding and clipping. It found no
-dropped frames, overflowing or overlapping text, or audio faults. Good enough for a test of the handoff; not a film to publish.
+dropped frames, overflowing or overlapping text, or audio faults. Good enough for a test; not a film to publish.
 
-## The handoff
+## The files
 
 `bloodtts render --script S --lang L --out-dir D` writes:
 
