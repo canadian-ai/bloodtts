@@ -106,6 +106,10 @@ for l in en fr; do
     [[ "$(jq -r '.words | last | .text' "$j")" == *"${last: -3}"* || "$ENGINE" == real ]] && ok || bad "film-$l: the last word is '$(jq -r '.words|last|.text' "$j")', the script ends with '$last'"
 done
 
+# {shown|spoken}: the French script has the voice spell out "AI"; the text, words and captions show it as written.
+jq -e '(.text | contains("Canadian AI est") and (contains("|") | not)) and ([.words[] | select(.text == "Canadian")] | length == 3)' "$OUT/film-fr/narration.words.json" > /dev/null \
+    && grep -q "Canadian AI" "$OUT/film-fr/narration.srt" && ! grep -q "[|{}]" "$OUT/film-fr/narration.srt" && ok || bad "{shown|spoken} leaked into the French captions"
+
 # The captions for Bloodshot are Blood source: they must compile. (Checked with this compiler against a stand-in
 # for Bloodshot's two caption types; Bloodshot's own compiler, 0.0.23, is not available here.)
 if command -v blood > /dev/null; then

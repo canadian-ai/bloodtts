@@ -16,10 +16,19 @@ fn past_marks(text: str, end: u64) -> u64 {
     }
 }
 
+/// `end` moved back over the punctuation a word ends with. Neuphonic's engine counts it as part of the word
+/// ("solving."), the stand-in doesn't.
+fn before_marks(text: str, end: u64) -> u64 {
+    loop (i: u64 = std.num.min(end, text.len())) {
+        if i > 0 && !is_space(text.byte(i - 1)) && !is_word_byte(text.byte(i - 1)) { continue(i - 1) }
+        break i
+    }
+}
+
 /// True if the punctuation after a word ends a sentence ("solving." or "résolus !").
 fn sentence_ends_after(text: str, end: u64) -> bool {
     let stop = past_marks(text, end)
-    let i = end
+    let i = before_marks(text, end)
     while i < stop {
         if is_end_mark(text.byte(i)) { return true }
         i = i + 1

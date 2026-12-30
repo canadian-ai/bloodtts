@@ -6,12 +6,15 @@ BloodTTS reads a script in English or French and writes the audio, word-level ti
 It is written in [Blood](https://github.com/anomalyco/blood) and speaks with Neuphonic's
 [NeuTTS Mini 1](https://github.com/neuphonic/neutts), linked unmodified.
 
-> **Early.** It builds and passes its tests against a stand-in engine that makes tones. It has not yet been run
-> with the real model, so there are no speed or quality figures here.
+> **Early.** Limited environment testing: one laptop, built from source, English and French.
+
+On that laptop (AMD Ryzen 7 4800H, no GPU, 4 threads): a minute of speech takes about 7 seconds to make, the
+first sound arrives in about 0.1 s, and captions stay within 65 ms of the voice.
+[How that was measured](docs/04-benchmarks.md), and what wasn't.
 
 ## Build
 
-Needs Blood 0.0.28, a C compiler, CMake, `git` and `jq`.
+Needs Blood 0.0.28, a recent Clang (GCC 9 is too old for the real engine), CMake, `git` and `jq`.
 
 ```sh
 scripts/build.sh                 # stand-in engine: builds and tests everything, no model needed
@@ -33,6 +36,10 @@ dist/bloodtts render --script examples/script.fr.txt --lang fr --out-dir out/fr
 
 Each writes a `.wav`, a `.words.json`, a `.srt` and caption source for a
 [Bloodshot](https://github.com/anomalyco/bloodshot) film. `bloodtts --help` lists the rest.
+
+- **Say it differently from how it's written:** `{shown|spoken}` in a script. `Canadian {AI|é aï}` is captioned
+  "Canadian AI" and pronounced the way you spell it on the right.
+- **Leave `--threads` alone.** The engine uses 4. Using every logical thread made speech about 40 times slower.
 
 ## Licence
 

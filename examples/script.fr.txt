@@ -1,13 +1,13 @@
-Chaque industrie a des problèmes qui méritent d'être résolus. Les personnes les plus proches de ces problèmes savent souvent exactement quel logiciel devrait exister. Ce qui leur manque, c'est une équipe pour le construire.
+Chaque industrie a des problèmes qui méritent d'être résolus. Les personnes les plus proches de ces problèmes savent souvent exactement quel logiciel devrait exister, parce qu'elles vivent avec ce manque tous les jours. Ce qui leur manque, c'est une équipe pour le concevoir, le construire et le faire évoluer.
 
-Canadian AI est un studio de création d'entreprises à Montréal. Vous apportez l'expertise. Nous apportons la stratégie de produit, l'ingénierie, le design et l'IA.
+Canadian {AI|é aï} est un studio de création d'entreprises à Montréal. Vous apportez l'expertise. Nous apportons la stratégie de produit, l'ingénierie, le design et l'IA.
 
-Imaginez une entrepreneure qui passe trois heures sur chaque soumission. À 50 $ l'heure, cela fait 150 $ avant même le début des travaux. Elle décrit le problème le 12 janvier 2027. Le 1er mars, elle met à l'essai un logiciel conçu autour de sa façon de travailler.
+Imaginez une entrepreneure qui passe trois heures sur chaque soumission, surtout à recopier des chiffres à la main. À 50 $ l'heure, cela fait 150 $ avant même le début des travaux. Elle décrit le problème le 12 janvier 2027. Le 1er mars, elle met à l'essai un logiciel conçu autour de sa façon de travailler, en français et en anglais.
 
-Vous pouvez aussi commencer petit. Créez un site Web avec Canadian AI Sites, puis branchez les outils dont votre entreprise a besoin : soumissions, réservations, paiements et suivis.
+Vous pouvez aussi commencer petit. Créez un site Web avec Canadian {AI|é aï} Sites, puis branchez les outils dont votre entreprise a besoin : soumissions, réservations, paiements et suivis.
 
 Chaque entreprise rend la plateforme plus capable pour la suivante. Une seule plateforme. Plus de possibilités à chaque projet.
 
 Vous connaissez l'industrie. Nous construisons le logiciel. Ensemble, nous bâtissons l'entreprise.
 
-Canadian AI. Ici pour vous aider.
+Canadian {AI|é aï}. Ici pour vous aider.

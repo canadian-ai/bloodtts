@@ -7,6 +7,7 @@ namespace bloodtts.streaming
 pub struct Chunk { begin: u64, end: u64, sample_offset: u64, samples: u64 }
 
 pub struct Request {
+    /// The script. `{shown|spoken}` is captioned one way and said another.
     text: str
     language: str
     seed: u64 = 1
@@ -36,18 +37,19 @@ pub fn seconds(n: Narration) -> f64 { n.samples.len().to_f64() / bloodtts.audio.
 pub fn narrate(model: u64, voice: u64, req: Request) -> Narration
     needs { bloodtts.engine.Backend, std.sys.Stdio }
     fails { bloodtts.engine.SpeechError, std.sys.IoError } {
+    let script = bloodtts.text.script(req.text)
     let out = Narration {
-        text: req.text.clone(), language: req.language.clone(), seed: req.seed,
+        text: script.shown.clone(), language: req.language.clone(), seed: req.seed,
         samples: [], words: [], chunks: [], first_audio_ms: -1.0, total_ms: 0.0, cancelled: false,
     }
     // Pieces still to speak, last first.
-    let pending: Vec<bloodtts.text.Span> = bloodtts.text.chunks(req.text, req.max_chunk_bytes)
+    let pending: Vec<bloodtts.text.Span> = bloodtts.text.chunks(script.spoken, req.max_chunk_bytes)
     pending.reverse()
     if pending.is_empty() { fail bloodtts.engine.SpeechError { what: "the text has no words" } }
     let buf: Vec<f32> = Vec.filled<f32>(4096, 0.0)
     while !pending.is_empty() && !out.cancelled {
         let span = pending.pop() ?? bloodtts.text.Span { begin: 0, end: 0 }
-        let piece = req.text[span.begin..span.end]
+        let piece = script.spoken[span.begin..span.end]
         let job = bloodtts.engine.Backend.start(model, voice, piece, req.language, req.seed, false)?
         let pcm: Vec<f32> = []
         let piped = true
@@ -88,12 +90,14 @@ pub fn narrate(model: u64, voice: u64, req: Request) -> Narration
         if out.first_audio_ms < 0.0 { out.first_audio_ms = out.total_ms + ending.first_audio_ms }
         out.total_ms = out.total_ms + ending.total_ms
         for w in ending.words {
+            let place = bloodtts.text.shown_span(script, bloodtts.text.Span { begin: w.src_begin + span.begin, end: w.src_end + span.begin })
             out.words.push(bloodtts.engine.Word {
                 text: w.text.clone(), start_s: w.start_s + at, end_s: w.end_s + at,
-                src_begin: w.src_begin + span.begin, src_end: w.src_end + span.begin,
+                src_begin: place.begin, src_end: place.end,
             })
         }
-        out.chunks.push(Chunk { begin: span.begin, end: span.end, sample_offset: offset, samples: pcm.len() })
+        let whole = bloodtts.text.shown_span(script, span)
+        out.chunks.push(Chunk { begin: whole.begin, end: whole.end, sample_offset: offset, samples: pcm.len() })
         std.Vec.append_copy(mut out.samples, pcm)
         if ending.cancelled || !piped { out.cancelled = true }
     }

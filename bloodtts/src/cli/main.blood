@@ -23,6 +23,8 @@ speech). render writes the same four as narration.* into DIR. The .cues.blood fi
   --max-chars N     longest piece spoken in one call, in bytes (default 220)
   --stream          also write 16-bit 24 kHz mono PCM to standard output as it is made
 
+In any text, {shown|spoken} is captioned one way and said another: "Canadian {AI|A I}".
+
 Exit status: 0 done, 1 failed, 2 wrong usage.
 "#
 

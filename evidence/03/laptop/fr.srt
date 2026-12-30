@@ -1,0 +1,152 @@
+1
+00:00:00,000 --> 00:00:02,020
+Chaque industrie a des problèmes qui
+
+2
+00:00:02,020 --> 00:00:03,300
+méritent d'être résolus.
+
+3
+00:00:03,380 --> 00:00:05,380
+Les personnes les plus proches de ces
+
+4
+00:00:05,380 --> 00:00:07,860
+problèmes savent souvent exactement quel
+
+5
+00:00:07,860 --> 00:00:10,400
+logiciel devrait exister, parce qu'elles
+
+6
+00:00:10,400 --> 00:00:11,840
+vivent avec ce manque tous les jours.
+
+7
+00:00:11,880 --> 00:00:14,080
+Ce qui leur manque, c'est une équipe pour
+
+8
+00:00:14,080 --> 00:00:16,340
+le concevoir, le construire et le faire
+
+9
+00:00:16,340 --> 00:00:16,820
+évoluer.
+
+10
+00:00:17,140 --> 00:00:19,220
+Canadian AI est un studio de création
+
+11
+00:00:19,220 --> 00:00:20,500
+d'entreprises à Montréal.
+
+12
+00:00:20,640 --> 00:00:22,000
+Vous apportez l'expertise.
+
+13
+00:00:22,020 --> 00:00:23,980
+Nous apportons la stratégie de produit,
+
+14
+00:00:24,160 --> 00:00:26,360
+l'ingénierie, le design et l'IA.
+
+15
+00:00:26,700 --> 00:00:29,060
+Imaginez une entrepreneure qui passe trois
+
+16
+00:00:29,060 --> 00:00:31,120
+heures sur chaque soumission, surtout à
+
+17
+00:00:31,120 --> 00:00:32,540
+recopier des chiffres à la main.
+
+18
+00:00:32,600 --> 00:00:36,800
+À 50 $ l'heure, cela fait 150 $ avant
+
+19
+00:00:36,800 --> 00:00:38,100
+même le début des travaux.
+
+20
+00:00:38,560 --> 00:00:40,700
+Elle décrit le problème le 12 janvier
+
+21
+00:00:40,700 --> 00:00:41,740
+2027.
+
+22
+00:00:41,820 --> 00:00:44,160
+Le 1er mars, elle met à l'essai un
+
+23
+00:00:44,160 --> 00:00:46,340
+logiciel conçu autour de sa façon de
+
+24
+00:00:46,360 --> 00:00:48,560
+travailler, en français et en anglais.
+
+25
+00:00:48,860 --> 00:00:50,620
+Vous pouvez aussi commencer petit.
+
+26
+00:00:50,680 --> 00:00:53,480
+Créez un site Web avec Canadian AI Sites,
+
+27
+00:00:53,680 --> 00:00:55,220
+puis branchez les outils dont votre
+
+28
+00:00:55,220 --> 00:00:57,260
+entreprise a besoin : soumissions,
+
+29
+00:00:57,500 --> 00:00:59,560
+réservations, paiements et suivis.
+
+30
+00:00:59,620 --> 00:01:01,680
+Chaque entreprise rend la plateforme plus
+
+31
+00:01:01,680 --> 00:01:02,840
+capable pour la suivante.
+
+32
+00:01:03,000 --> 00:01:03,980
+Une seule plateforme.
+
+33
+00:01:04,200 --> 00:01:05,960
+Plus de possibilités à chaque projet.
+
+34
+00:01:06,120 --> 00:01:07,260
+Vous connaissez l'industrie.
+
+35
+00:01:07,480 --> 00:01:08,940
+Nous construisons le logiciel.
+
+36
+00:01:09,040 --> 00:01:11,440
+Ensemble, nous bâtissons l'entreprise.
+
+37
+00:01:11,620 --> 00:01:12,760
+Canadian AI.
+
+38
+00:01:12,920 --> 00:01:13,960
+Ici pour vous aider.
+

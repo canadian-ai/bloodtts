@@ -8,7 +8,7 @@ priv const SLATE: ui.Color = ui.Color.srgb(58u8, 63u8, 61u8, 1.0)
 priv const ZINC: ui.Color = ui.Color.srgb(164u8, 171u8, 168u8, 1.0)
 priv const PEARL: ui.Color = ui.Color.srgb(239u8, 240u8, 240u8, 1.0)
 priv const EMERALD: ui.Color = ui.Color.srgb(15u8, 123u8, 78u8, 1.0)
-priv const DIM: ui.Color = ui.Color.srgb(104u8, 111u8, 108u8, 1.0)
+priv const DIM: ui.Color = ui.Color.srgb(134u8, 141u8, 138u8, 1.0)
 
 priv const SERIF: u8 = 40u8
 priv const SANS: u8 = 41u8
@@ -260,7 +260,7 @@ impl bloodshot.Painter for Film {
             else if scene == 5 { close(f, t, mut v, mut stage) }
             else { sign(f, t, mut v, mut stage) }
             bloodshot.draw_caption_lines(mut v, mut stage, f.captions, t, f.style,
-                if pale { VOID } else { PEARL }, if pale { ui.Color.srgb(146u8, 152u8, 149u8, 1.0) } else { DIM }, EMERALD)
+                if pale { VOID } else { PEARL }, if pale { ui.Color.srgb(98u8, 104u8, 101u8, 1.0) } else { DIM }, EMERALD)
             if f.stand_in { say(mut v, mut stage, "stub", "STAND-IN ENGINE: TONES, NOT SPEECH", 560.0, 20.0, 14.0, MONO, ui.Color.srgb(220u8, 60u8, 60u8, 1.0)) }
         }
     }

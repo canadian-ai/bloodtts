@@ -29,6 +29,20 @@ test "cues break at sentence ends and show the text as written, punctuation incl
     assert c[2].end_s >= 4.3
 }
 
+test "cues break at sentence ends when the engine counts punctuation as part of the word" {
+    // Neuphonic's library reports "faire évoluer." this way: the full stop is inside the word's range.
+    let t = "le faire évoluer.\n\nCanadian AI aide. Oui"
+    let words: Vec<bloodtts.engine.Word> = [
+        w("le", 0.0, 0.1, 0, 2), w("faire", 0.1, 0.4, 3, 8), w("évoluer.", 0.4, 0.8, 9, 18),
+        w("Canadian", 1.0, 1.4, 20, 28), w("AI", 1.4, 1.6, 29, 31), w("aide.", 1.6, 1.9, 32, 37), w("Oui", 2.0, 2.2, 38, 41),
+    ]
+    let c = cues(t, words, 42)
+    assert c.len() == 3
+    assert c[0].text == "le faire évoluer."
+    assert c[1].text == "Canadian AI aide."
+    assert c[2].text == "Oui"
+}
+
 test "a long sentence is split into cues that fit, and no cue overlaps the next" {
     let t = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen"
     let words: Vec<bloodtts.engine.Word> = []

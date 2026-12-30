@@ -2,10 +2,14 @@
 
 Task `m17fkm2qfmx5y6daxc1fg513m18n2h83`.
 
-## Status: not started, on purpose
+## Status: not needed
 
-The brief says to begin only after task 04 identifies a worthwhile bottleneck. Task 04 has no real measurements,
-so there is nothing to port and no gain to claim. No code was written for this task.
+The brief says to begin only after task 04 identifies a worthwhile bottleneck. It did not find one: on the laptop,
+Neuphonic's library makes speech about nine times faster than real time and BloodTTS adds nothing measurable on top
+([04-benchmarks.md](04-benchmarks.md)). The bar was twice as fast. Porting a stage would save about a second on a
+one-minute film and would end "built unmodified". No code was written for this task.
+
+Reopen it if a slower machine that matters misses the bar. The notes below are for that day.
 
 ## What is known
 

@@ -77,4 +77,4 @@ folder with npm offline; `setup` refusals and success; `speak`; an offline repea
 endpoint status above including a caller who leaves; MCP tools, errors and a cancelled call; `uninstall`; `npm
 uninstall`. Sample outputs: [`evidence/03/`](../evidence/03/).
 
-Not tested: macOS, the real engine, Windows (unsupported), installing from a registry.
+Not tested: macOS, the real engine, other platforms, installing from a registry.

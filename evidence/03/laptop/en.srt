@@ -1,0 +1,144 @@
+1
+00:00:00,000 --> 00:00:02,040
+Every industry has problems worth solving.
+
+2
+00:00:02,360 --> 00:00:04,240
+The people closest to those problems
+
+3
+00:00:04,240 --> 00:00:06,320
+usually know exactly what software should
+
+4
+00:00:06,320 --> 00:00:08,180
+exist, because they live with the gap
+
+5
+00:00:08,260 --> 00:00:08,840
+every day.
+
+6
+00:00:08,900 --> 00:00:10,880
+What they often lack is a team to design
+
+7
+00:00:10,880 --> 00:00:12,380
+it, build it and keep it running.
+
+8
+00:00:12,780 --> 00:00:14,660
+Canadian AI is a venture studio in
+
+9
+00:00:14,660 --> 00:00:15,260
+Montréal.
+
+10
+00:00:15,560 --> 00:00:16,720
+You bring the expertise.
+
+11
+00:00:16,960 --> 00:00:19,120
+We bring product strategy, engineering,
+
+12
+00:00:19,260 --> 00:00:20,160
+design and AI.
+
+13
+00:00:20,200 --> 00:00:22,200
+Imagine a contractor who spends three
+
+14
+00:00:22,200 --> 00:00:24,320
+hours on every quote, most of it copying
+
+15
+00:00:24,320 --> 00:00:25,200
+numbers by hand.
+
+16
+00:00:25,600 --> 00:00:29,040
+At $50 an hour, that is $150 before the
+
+17
+00:00:29,040 --> 00:00:30,120
+job even starts.
+
+18
+00:00:30,480 --> 00:00:32,380
+She describes the problem on January
+
+19
+00:00:32,400 --> 00:00:34,060
+12, 2027.
+
+20
+00:00:34,140 --> 00:00:36,740
+By March 1, she is testing software built
+
+21
+00:00:36,740 --> 00:00:38,520
+around the way she already works, in
+
+22
+00:00:38,540 --> 00:00:39,760
+English and in French.
+
+23
+00:00:40,220 --> 00:00:41,440
+You can also start small.
+
+24
+00:00:41,520 --> 00:00:43,600
+Build a website with Canadian AI Sites,
+
+25
+00:00:43,780 --> 00:00:45,260
+then connect the tools your business
+
+26
+00:00:45,260 --> 00:00:47,820
+needs: quotes, bookings, payments and
+
+27
+00:00:47,820 --> 00:00:48,480
+follow-ups.
+
+28
+00:00:48,860 --> 00:00:50,600
+Each venture makes the platform more
+
+29
+00:00:50,620 --> 00:00:51,780
+capable for the next one.
+
+30
+00:00:51,980 --> 00:00:52,760
+One platform.
+
+31
+00:00:52,900 --> 00:00:54,680
+More possibilities with every build.
+
+32
+00:00:54,960 --> 00:00:55,860
+You know the industry.
+
+33
+00:00:56,060 --> 00:00:57,140
+We build the software.
+
+34
+00:00:57,380 --> 00:00:58,960
+Together, we build the venture.
+
+35
+00:00:59,180 --> 00:01:00,060
+Canadian AI.
+
+36
+00:01:00,400 --> 00:01:00,980
+Here to help.
+
