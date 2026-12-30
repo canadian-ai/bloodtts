@@ -41,9 +41,12 @@ const play = async ({words, wav}) => {
 };
 const offer = (r) => { const t = T[lang], stem = 'bloodtts'; $('files').replaceChildren(...[[t.wav, 'wav', r.wav, 'audio/wav'], [t.srt, 'srt', r.srt, 'text/plain'], [t.json, 'json', JSON.stringify(r.words, null, 1), 'application/json']].map(([name, ext, data, type]) => { const a = document.createElement('a'); a.textContent = name; a.download = `${stem}.${ext}`; a.href = URL.createObjectURL(new Blob([data], {type})); return a; })); };
 
+// After a failure: files that never opened are dropped, and the picker comes back, so a wrong file is not a dead end.
+const fail = (s) => { if (state === 'loading' || state === 'opening') chosen = null; $('own').hidden = Boolean(assets.model); say(s, true); set('cold'); };
+
 const boot = () => {
   flag = new SharedArrayBuffer(4); worker?.terminate(); worker = new Worker('worker.js', {type: 'module'});
-  worker.onerror = () => { say(T[lang].lost, true); set('cold'); };
+  worker.onerror = () => fail(T[lang].lost);
   worker.onmessage = ({data: d}) => {
     const t = T[lang];
     if (d.type === 'progress') label(`${t.loading} ${Math.min(99, Math.round((d.got / BYTES) * 100))}%`, Math.min(1, d.got / BYTES));
@@ -51,7 +54,7 @@ const boot = () => {
     if (d.type === 'ready') { voices = d.voices; fillVoices(); say(t.ready(d.threads)); set('ready'); window.bloodtts = {loadMs: d.ms, threads: d.threads}; }
     if (d.type === 'pcm') { loudness(new Int16Array(d.pcm.buffer, d.pcm.byteOffset, d.pcm.byteLength >> 1)); draw(); }
     if (d.type === 'spoken') { window.bloodtts = {...window.bloodtts, last: d.words}; if (d.stopped) return set('ready'); offer(d); const w = d.words; say(t.made(w.seconds.toFixed(1), (w.total_ms / 1000).toFixed(1))); bars = []; loudness(new Int16Array(d.wav.buffer, 44)); play(d); }
-    if (d.type === 'problem') { say(/no words?\b/.test(d.what) ? t.empty : d.what, true); if (d.fatal) { say(`${d.what}. ${t.lost}`, true); set('cold'); } else set('ready'); }
+    if (d.type === 'problem') { if (d.fatal) return fail(`${d.what}. ${t.lost}`); say(/no words?\b/.test(d.what) ? t.empty : d.what, true); set('ready'); }
   };
 };
 const fillVoices = () => { const v = $('voice'); v.replaceChildren(...Object.entries(voices).filter(([, x]) => x.language === lang).map(([k]) => new Option(k[0].toUpperCase() + k.slice(1), k))); v.hidden = v.options.length < 2; };
@@ -64,7 +67,7 @@ go.onclick = () => {
   audio ??= new AudioContext(); audio.resume(); // inside the tap, or iOS keeps it silent
   $('files').replaceChildren(); bars = []; draw(); set('making'); worker.postMessage({type: 'speak', text: text.value, voice: $('voice').value, live: true});
 };
-$('pick').onchange = (e) => { const f = [...e.target.files], backbone = f.find((x) => /backbone/.test(x.name)), decoder = f.find((x) => /decoder/.test(x.name)); if (!backbone || !decoder) return say(T[lang].two, true); chosen = {backbone, decoder}; $('own').hidden = true; start(); };
+$('pick').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; const backbone = f.find((x) => /backbone/.test(x.name)), decoder = f.find((x) => /decoder/.test(x.name)); if (!backbone || !decoder) return say(T[lang].two, true); chosen = {backbone, decoder}; $('own').hidden = true; start(); };
 text.oninput = () => { if (playing) halt(); };
 const speakIn = (l) => {
   const same = Object.values(T).some((t) => t.line === text.value) || !text.value; lang = l; document.documentElement.lang = l; if (playing) halt();

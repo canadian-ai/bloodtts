@@ -20,7 +20,7 @@ node scripts/serve-web.mjs --models ~/neutts-models # http://localhost:4488, wit
 | voices | Arthur (VCTK) and Camille (FLEURS), CC BY 4.0 | 0.14 MB |
 | the model | **not included** | 78.5 MB |
 
-It needs WebAssembly SIMD and threads, so the server must send the two isolation headers in [`vercel.json`](../web/page/vercel.json). Relaxed SIMD stays off, because not every current browser has it.
+It needs WebAssembly SIMD and threads, so the server must send the two isolation headers in [`_headers`](../web/page/_headers). Relaxed SIMD stays off, because not every current browser has it.
 
 ### Speed
 
@@ -46,9 +46,24 @@ The rounding does differ from the native engine's, so the browser's audio is not
 In Chrome 146, by driving the page: loading the model by download and by choosing the two files, speaking in both languages,
 words lighting up in place (quotation marks, a dash, "Dr." and "$12.50" included), stopping (0.2 s), empty and wordless
 text, speaking again after an error, a 500-pixel-wide window, and that no request leaves the page's own address. The console
-stayed clean under the security headers in `vercel.json`. Not checked: Safari, Firefox, a real phone.### Before it goes live
+stayed clean under the security headers in [`_headers`](../web/page/_headers). Not checked: Safari, Firefox, a real phone.
 
-The page works, and it is **not live**. What decides it is question U4 in the [licensing audit](01-licensing-audit.md): whether CAI may pass Neuphonic's gated weights on to visitors. There are two builds:
+On the live address (30 December 2026): all 18 files match the build byte for byte, the page is isolated, the engine starts its threads and opens the files it is given, a wrong file brings the picker back, and nothing goes to another site. Speech itself was tested on a local copy with the same files and headers, not on the live address.
+
+### Live
+
+**<https://blood-tts.canadian-ai.ca>**, on Cloudflare since 30 December 2026. It serves files and runs no code of ours on a server. To publish a change:
+
+```sh
+scripts/build-web.sh && cd web && wrangler deploy    # settings are in web/wrangler.jsonc
+```
+
+- **Cost.** Cloudflare serves static files free, without a limit, and doesn't charge for bandwidth ([its pricing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)). Speech runs on the visitor's processor, so more visitors cost nothing more. Adding a server script that runs on every request, or turning on Workers Caching, would end that.
+- **Counting visits.** Cloudflare counts them at its edge: in the dashboard, open `canadian-ai.ca`, then Analytics, and filter by host `blood-tts.canadian-ai.ca`. It keeps 31 days. The count includes bots, so treat it as an upper limit. The page has no analytics script, no cookies and no usage events, by the founder's choice: we don't collect what people type or make.
+
+### The model is not on it
+
+Whether CAI may pass Neuphonic's gated weights on to visitors is question U4 in the [licensing audit](01-licensing-audit.md), and it is open. There are two builds, and the first is the live one:
 
 - **`build-web.sh`** asks the visitor for the two files, which they download from Neuphonic after accepting the terms. It passes no weights on. It does pass on the compiled engine, so it carries Neuphonic's licence and notices in `licences.txt`.
 - **`build-web.sh --model-url <address>`** downloads the model for them. Use it only once U4 is answered yes.

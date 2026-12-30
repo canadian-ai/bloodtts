@@ -26,3 +26,5 @@ npm/NOTICE.md
 *.tgz
 package.lock
 .DS_Store
+
+.wrangler/

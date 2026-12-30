@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// serve-web.mjs - serve dist/web on this machine, with the headers in web/page/vercel.json.
+// serve-web.mjs - serve dist/web on this machine, with the headers in web/page/_headers.
 //   node scripts/serve-web.mjs [--port 4488] [--models <folder>]     with --models, /model/ serves your own copy of the weights
 import fs from 'node:fs';
 import http from 'node:http';
@@ -9,7 +9,7 @@ const opt = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : pr
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '../dist/web'), MODELS = opt('--models', ''), PORT = +opt('--port', 4488);
 const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8'};
 // The same headers the live site sends, so what works here works there.
-const HEAD = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ROOT, 'vercel.json'))).headers[0].headers.map((h) => [h.key, h.value]));
+const HEAD = Object.fromEntries(fs.readFileSync(path.join(ROOT, '_headers'), 'utf8').split('\n').filter((l) => /^\s+\S/.test(l)).map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
 http.createServer((req, res) => {
   const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), model = /^\/model\/([\w.-]+\.gguf)$/.exec(p);
   const base = model && MODELS ? MODELS : ROOT, file = path.resolve(base, model && MODELS ? model[1] : p === '/' ? 'index.html' : `.${p}`);

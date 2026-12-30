@@ -116,12 +116,13 @@ revenue counts is unresolved.
 
 | Stage | Definition | How we count it | Privacy |
 | --- | --- | --- | --- |
+| Visit | someone opens the [live page](09-browser.md#live) | Cloudflare's own count of requests to that address, kept 31 days | no script, cookie or event on the page; what people type or make is never collected |
 | Trial | someone runs it once | unique clones and release downloads from GitHub's own traffic page; npm weekly downloads | no code of ours runs; aggregate counts only |
 | Successful render | a narration finished | **not counted remotely.** The program sends nothing. Proxy: issues and discussions that include an output | none collected |
 | Repeat use | used again a week or more later | opt-in only: a proposed `bloodtts feedback` command (not built) that prints a short anonymous summary the user chooses to paste into an issue | the user sees and sends it themselves |
 | Qualified inquiry | a company asks about batches or a brand voice | messages to a CAI Voice contact form or address, tagged by source | ordinary business contact data, CAI's privacy policy |
 
-No analytics in the binary, the launcher, the endpoint or the MCP server, and none added later without an opt-in
+No analytics in the binary, the launcher, the web page, the endpoint or the MCP server, and none added later without an opt-in
 that is off by default. This matches telemetry being compiled out of the engine. It means the middle of the
 funnel is estimated, and we should say so.
 
