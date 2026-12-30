@@ -5,18 +5,33 @@ const T = {
     made: (s, took) => `${s} s of speech, made in ${took} s on this device.`, line: 'Type a line. Your own computer reads it out loud.', wav: 'Audio', srt: 'Subtitles', json: 'Word times', empty: 'Type something first.',
     old: 'This browser can’t run it here: it needs WebAssembly threads and an isolated page. A current Chrome, Edge, Firefox or Safari will do.', lost: 'It stopped working and has to be loaded again.',
     own: 'This page doesn’t hand out the model. Accept Neuphonic’s terms at {}, download neutts-backbone-q8_0.gguf and neutts-decoder-q8_0.gguf, then choose both files here. They stay on your computer.', pick: 'Choose the two model files', two: 'Choose both files: the backbone and the decoder.',
-    foot: 'Early, with limited environment testing. Speaks with NeuTTS Mini 1 by Neuphonic, under its own licence: commercial use only under US$1M in yearly revenue. Voice data: VCTK and FLEURS (CC BY 4.0). Canadian AI is a private company, not associated with the Government of Canada.', built: 'Built by {} in Montréal.', open: 'Canadian AI Open Source initiatives', terms: 'Loading it means you accept {}.', lic: 'Licences and credits'},
+    foot: 'Early, with limited environment testing. Speaks with NeuTTS Mini 1 by Neuphonic, under its own licence: commercial use only under US$1M in yearly revenue. Voice data: VCTK and FLEURS (CC BY 4.0). Canadian AI is a private company, not associated with the Government of Canada.', built: 'Built by {} in Montréal.', open: 'Canadian AI Open Source initiatives', terms: 'Loading it means you accept {}.', lic: 'Licences and credits',
+    loadKept: 'Load the saved voice', startKept: 'The voice is saved in this browser, so there is nothing to download. Nothing you type is sent anywhere.', startNever: 'This browser can’t save the model, so it downloads on each visit. Nothing you type is sent anywhere.',
+    kept: 'Voice saved in this browser, 79 MB. Your next visit won’t download it again.', firm: 'Voice saved in this browser, 79 MB. It stays until you remove it.', soft: 'Voice saved in this browser, 79 MB. The browser may still clear it if this device runs low on space.', keep: 'Keep it on this device', drop: 'Remove it', gone: 'Removed from this browser. The next load downloads it again.'},
   fr: {load: 'Charger la voix, 79 Mo', loading: 'Chargement', opening: 'Ouverture', speak: 'Lire', making: 'Arrêter', stop: 'Arrêter', start: 'Le modèle se télécharge une seule fois, puis reste dans ce navigateur. Rien de ce que vous écrivez n’est envoyé.', ready: (t) => `Prêt, sur ${t} fil${t > 1 ? 's' : ''} de votre propre processeur. Changez la phrase, puis appuyez sur Lire.`,
     made: (s, took) => `${s} s de parole, en ${took} s sur cet appareil.`.replace(/(\d)\.(\d)/g, '$1,$2'), line: 'Écrivez une phrase. Votre ordinateur la lit à voix haute.', wav: 'Audio', srt: 'Sous-titres', json: 'Temps des mots', empty: 'Écrivez d’abord quelque chose.',
     old: 'Ce navigateur ne peut pas l’exécuter ici : il faut les fils WebAssembly et une page isolée. Une version récente de Chrome, Edge, Firefox ou Safari convient.', lost: 'Le programme s’est arrêté et doit être rechargé.',
     own: 'Cette page ne distribue pas le modèle. Acceptez les conditions de Neuphonic sur {}, téléchargez neutts-backbone-q8_0.gguf et neutts-decoder-q8_0.gguf, puis choisissez les deux fichiers ici. Ils restent sur votre ordinateur.', pick: 'Choisir les deux fichiers du modèle', two: 'Choisissez les deux fichiers : backbone et decoder.',
-    foot: 'Version préliminaire, testée dans un nombre limité d’environnements. Parle avec NeuTTS Mini 1 de Neuphonic, sous sa propre licence : usage commercial seulement sous 1 M$ US de revenus annuels. Données vocales : VCTK et FLEURS (CC BY 4.0). Canadian AI est une entreprise privée, sans lien avec le gouvernement du Canada.', built: 'Conçu à Montréal par {}.', open: 'Initiatives à code source ouvert de Canadian AI', terms: 'En la chargeant, vous acceptez {}.', lic: 'Licences et crédits'},
+    foot: 'Version préliminaire, testée dans un nombre limité d’environnements. Parle avec NeuTTS Mini 1 de Neuphonic, sous sa propre licence : usage commercial seulement sous 1 M$ US de revenus annuels. Données vocales : VCTK et FLEURS (CC BY 4.0). Canadian AI est une entreprise privée, sans lien avec le gouvernement du Canada.', built: 'Conçu à Montréal par {}.', open: 'Initiatives à code source ouvert de Canadian AI', terms: 'En la chargeant, vous acceptez {}.', lic: 'Licences et crédits',
+    loadKept: 'Charger la voix enregistrée', startKept: 'La voix est enregistrée dans ce navigateur : rien à télécharger. Rien de ce que vous écrivez n’est envoyé.', startNever: 'Ce navigateur ne peut pas enregistrer le modèle : il se télécharge à chaque visite. Rien de ce que vous écrivez n’est envoyé.',
+    kept: 'Voix enregistrée dans ce navigateur, 79 Mo. Votre prochaine visite ne la téléchargera pas de nouveau.', firm: 'Voix enregistrée dans ce navigateur, 79 Mo. Elle y reste jusqu’à ce que vous la retiriez.', soft: 'Voix enregistrée dans ce navigateur, 79 Mo. Il peut encore l’effacer si l’appareil manque d’espace.', keep: 'La garder sur cet appareil', drop: 'La retirer', gone: 'Retirée de ce navigateur. Le prochain chargement la téléchargera de nouveau.'},
 };
 const LINKS = {own: {en: 'huggingface.co', fr: 'huggingface.co', href: 'https://huggingface.co/neuphonic/neutts-mini-1'}, terms: {en: 'Neuphonic’s licence', fr: 'la licence de Neuphonic', href: 'neutts-licence.txt'}, built: {en: 'Canadian AI Solutions', fr: 'Canadian AI Solutions', href: 'https://canadian-ai.ca/'}};
 let lang = navigator.language?.startsWith('fr') ? 'fr' : 'en', state = 'cold', worker, voices = {}, flag, assets, audio, playing, bars = [], chosen;
 const BYTES = 78536544, say = (s, bad = false) => { note.textContent = s; note.classList.toggle('bad', bad); };
+// The worker keeps the model in this browser's cache (worker.js, `fetchModel`). Here: is it there, may the browser clear it
+// when space runs low (`firm` says no), and the two buttons that change either.
+const CACHE = 'bloodtts-model-1', MODEL = ['neutts-backbone-q8_0.gguf', 'neutts-decoder-q8_0.gguf'], kept = {can: false, saved: false, firm: false, asked: false};
+const look = async () => {
+  kept.can = await (async () => (await globalThis.caches?.has(CACHE)) !== undefined)().catch(() => false);
+  const has = async (name) => { const hit = await caches.match(new URL(assets.model + name, location.href), {cacheName: CACHE}), want = assets.files?.[name]?.bytes; return hit && (!want || +hit.headers.get('content-length') === want); };
+  kept.saved = kept.can && Boolean(assets.model) && (await Promise.all(MODEL.map(has)).catch(() => [false])).every(Boolean);
+  kept.firm = kept.saved && Boolean(await navigator.storage?.persisted?.().catch(() => false));
+};
+const opening = () => (!assets?.model ? '' : T[lang][kept.saved ? 'startKept' : kept.can ? 'start' : 'startNever']);
+const showKept = () => { const t = T[lang]; $('kept').hidden = !kept.saved || state === 'loading' || state === 'opening'; $('kept').querySelector('p').textContent = kept.firm ? t.firm : kept.asked ? t.soft : t.kept; $('keep').textContent = t.keep; $('keep').hidden = kept.firm || kept.asked || !navigator.storage?.persist; $('drop').textContent = t.drop; };
 const label = (s, part = 0) => { go.querySelector('span').textContent = s; go.querySelector('i').style.transform = `scaleX(${part})`; };
-const set = (s) => { state = s; const t = T[lang]; go.disabled = s === 'loading' || s === 'opening'; go.hidden = s === 'cold' && !assets?.model && !chosen; $('terms').hidden = s !== 'cold' || !assets?.model; $('voice').disabled = s !== 'ready'; label({cold: t.load, loading: t.loading, opening: t.opening, ready: t.speak, making: t.making, playing: t.stop}[s]); };
+const set = (s) => { state = s; const t = T[lang]; go.disabled = s === 'loading' || s === 'opening'; go.hidden = s === 'cold' && !assets?.model && !chosen; $('terms').hidden = s !== 'cold' || !assets?.model; $('voice').disabled = s !== 'ready'; showKept(); label({cold: kept.saved ? t.loadKept : t.load, loading: t.loading, opening: t.opening, ready: t.speak, making: t.making, playing: t.stop}[s]); };
 
 const draw = (now = Infinity) => {
   const r = devicePixelRatio || 1, w = wave.width = wave.clientWidth * r, h = wave.height = wave.clientHeight * r, c = wave.getContext('2d'), n = Math.max(24, Math.floor(wave.clientWidth / 14)), step = w / n;
@@ -52,7 +67,7 @@ const boot = () => {
     const t = T[lang];
     if (d.type === 'progress') label(`${t.loading} ${Math.min(99, Math.round((d.got / BYTES) * 100))}%`, Math.min(1, d.got / BYTES));
     if (d.type === 'opening') set('opening');
-    if (d.type === 'ready') { voices = d.voices; fillVoices(); say(t.ready(d.threads)); set('ready'); window.bloodtts = {loadMs: d.ms, threads: d.threads}; }
+    if (d.type === 'ready') { voices = d.voices; fillVoices(); say(t.ready(d.threads)); set('ready'); look().then(showKept); window.bloodtts = {loadMs: d.ms, threads: d.threads}; }
     if (d.type === 'pcm') { loudness(new Int16Array(d.pcm.buffer, d.pcm.byteOffset, d.pcm.byteLength >> 1)); draw(); }
     if (d.type === 'spoken') { window.bloodtts = {...window.bloodtts, last: d.words}; if (d.stopped) return set('ready'); offer(d); const w = d.words; say(t.made(w.seconds.toFixed(1), (w.total_ms / 1000).toFixed(1))); bars = []; loudness(new Int16Array(d.wav.buffer, 44)); play(d); }
     if (d.type === 'problem') { if (d.fatal) return fail(`${d.what}. ${t.lost}`); say(/no words?\b/.test(d.what) ? t.empty : d.what, true); set('ready'); }
@@ -69,14 +84,16 @@ go.onclick = () => {
   $('files').replaceChildren(); bars = []; draw(); set('making'); worker.postMessage({type: 'speak', text: text.value, voice: $('voice').value, live: true});
 };
 $('pick').onchange = (e) => { const f = [...e.target.files]; e.target.value = ''; const backbone = f.find((x) => /backbone/.test(x.name)), decoder = f.find((x) => /decoder/.test(x.name)); if (!backbone || !decoder) return say(T[lang].two, true); chosen = {backbone, decoder}; $('own').hidden = true; start(); };
+$('keep').onclick = async () => { kept.firm = await navigator.storage.persist().catch(() => false); kept.asked = true; showKept(); $('drop').focus(); };
+$('drop').onclick = async () => { await caches.delete(CACHE); await look(); kept.asked = false; if (state === 'cold') set('cold'); else showKept(); say(T[lang].gone); go.focus(); };
 text.oninput = () => { if (playing) halt(); };
 const speakIn = (l) => {
   const same = Object.values(T).some((t) => t.line === text.value) || !text.value; lang = l; document.documentElement.lang = l; if (playing) halt();
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l)); document.querySelectorAll('[data-t]').forEach((x) => { const [a, b] = T[l][x.dataset.t].split('{}'); x.textContent = a; if (b) x.append(Object.assign(document.createElement('a'), {textContent: LINKS[x.dataset.t][l], href: LINKS[x.dataset.t].href, target: '_blank', rel: 'noopener'}), b); });
-  if (same) text.value = T[l].line; text.lang = l; $('files').replaceChildren(); fillVoices(); set(state); if (state === 'cold') say(assets?.model ? T[l].start : ''); 
+  if (same) text.value = T[l].line; text.lang = l; $('files').replaceChildren(); fillVoices(); set(state); if (state === 'cold') say(opening());
 };
 document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => speakIn(b.dataset.lang); });
 addEventListener('resize', () => draw());
 assets = await fetch('assets.json').then((r) => r.json());
-voices = assets.voices; speakIn(lang); draw(); $('own').hidden = Boolean(assets.model);
+voices = assets.voices; await look(); speakIn(lang); draw(); $('own').hidden = Boolean(assets.model);
 if (!globalThis.crossOriginIsolated) { say(T[lang].old, true); go.disabled = true; $('own').hidden = true; }
