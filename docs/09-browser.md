@@ -70,7 +70,12 @@ Since 30 December 2026 the page serves Neuphonic's two files itself, by the foun
 - The files stay in the visitor's browser, so a second visit downloads nothing.
 - **To take the model down:** run `scripts/build-web.sh` without `--models` and deploy. The page then asks visitors for their own copy, as it did at first.
 
-## Pipecat
+### Favicon and share card
+
+- `favicon.svg` and `favicon.ico` are the Canadian AI mark, unchanged from the company sites; the SVG turns white in dark mode. `apple-touch-icon.png` is the same mark on light grey, because iPhones put see-through icons on black.
+- `og-image.png` (1200 x 630) and `og-video.mp4` (4 s, loops) come from the [OG Image Generator](https://og-image-video.vercel.app). To remake them: preset Split, theme Paper, eyebrow "BloodTTS", site "blood-tts.canadian-ai.ca", title "Type a line. Your own computer reads it out loud.", description "Free text to speech in English and French. It runs in your browser, and nothing you type is sent anywhere."
+- Most apps show the still image in a link preview. Only some play `og:video`.
+- After a rebuild, restart `wrangler dev`: it can list the folder while the build is still writing it, and then answers 404 for the files written last.## Pipecat
 
 [`integrations/pipecat/`](../integrations/pipecat/) is a `TTSService` for Pipecat 1.x. Pipecat runs the conversation: turns, transports, resampling, metrics. BloodTTS is the voice inside it.
 
