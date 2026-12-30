@@ -6,6 +6,7 @@ const USAGE: str = r#"bloodtts: local speech with word timings and captions
   bloodtts speak  --text "..." | --file script.txt   [--lang en|fr] [--out PREFIX]
   bloodtts render --script script.txt --out-dir DIR   [--lang en|fr]
   bloodtts bench  --text "..." [--runs N]             time N passes on one open model, one JSON line each
+  bloodtts pipe                                       stay open: a JSON request per line in, audio and word times out
   bloodtts check                                      open the model and voice, and say what is ready
   bloodtts info                                       the engine, its limits and its licence, as JSON
   bloodtts version
@@ -22,6 +23,8 @@ speech). render writes the same four as narration.* into DIR. The .cues.blood fi
   --threads N       engine threads (default: the engine's choice)
   --max-chars N     longest piece spoken in one call, in bytes (default 220)
   --stream          also write 16-bit 24 kHz mono PCM to standard output as it is made
+
+In any text, {shown|spoken} is captioned one way and said another: "Canadian {AI|A I}".
 
 Exit status: 0 done, 1 failed, 2 wrong usage.
 "#
@@ -212,11 +215,11 @@ fn info_json(i: bloodtts.engine.Info) -> str {
 }
 
 fn run(args: Args)
-    needs { bloodtts.engine.Backend, bloodtts.backends.neutts.C, std.sys.Fs, std.sys.Env, std.sys.Stdio }
+    needs { bloodtts.engine.Backend, bloodtts.backends.neutts.C, bloodtts.pipe.Caller, std.sys.Fs, std.sys.Env, std.sys.Stdio }
     fails { bloodtts.engine.SpeechError, Usage, std.sys.IoError } {
     if args.help || args.command == "help" || args.command.is_empty() {
         std.sys.Stdio.write_out(USAGE)?
-        if args.command.is_empty() && !args.help { fail Usage { what: "say what to do: speak, render, check, info or version" } }
+        if args.command.is_empty() && !args.help { fail Usage { what: "say what to do: speak, render, pipe, check, info or version" } }
         return
     }
     if args.command == "version" {
@@ -242,6 +245,13 @@ fn run(args: Args)
         let file = option(args, "file", "")
         if text.is_empty() == file.is_empty() { fail Usage { what: "bench needs --text or --file (one of them)" } }
         bench(args, if file.is_empty() { text } else { read_script(file)? })?
+    } else if args.command == "pipe" {
+        let language = option(args, "lang", "")
+        if language.is_empty() { language = "en" }
+        let max = number(args, "max-chars", 220)?
+        let session = open(args, language)?
+        defer close(session)
+        bloodtts.pipe.serve(session.model, session.voice, session.voice_name, language, max)?
     } else if args.command == "render" {
         let script = option(args, "script", "")
         let dir = option(args, "out-dir", "")
@@ -254,7 +264,7 @@ fn run(args: Args)
 }
 
 pub fn main() -> u8 {
-    provide { std.sys.Host, bloodtts.backends.neutts.C, bloodtts.backends.neutts.Live } {
+    provide { std.sys.Host, bloodtts.backends.neutts.C, bloodtts.pipe.Caller, bloodtts.backends.neutts.Live } {
         bloodtts.backends.neutts.C.quiet_pipes()
         try {
             run(parse(std.os.args())?)?

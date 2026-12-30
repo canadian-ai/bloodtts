@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eff0f0">
+<title>BloodTTS: type a line, hear it</title>
+<meta name="description" content="Script in, narration and captions out. BloodTTS runs in your own browser: nothing you type is sent anywhere.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%230f7b4e' d='M1 6h2v4H1zm4-3h2v10H5zm4-2h2v14H9zm4 4h2v6h-2z'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "Playfair Display"; src: url(fonts/playfair-display-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/inter-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/inter-latin-600-normal.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+:root { --void: #161717; --pearl: #eff0f0; --emerald: #0f7b4e; --soft: #5d6461; --line: #cfd3d1; --serif: "Playfair Display", Georgia, serif; --sans: Inter, "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--pearl); color: var(--void); font: 400 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); gap: 24px; }
+header, footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+h1 { font: 700 22px/1.2 var(--serif); letter-spacing: -0.01em; }
+main { width: 100%; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
+button, select, .file { font: 600 16px/1 var(--sans); min-height: 48px; padding: 0 20px; border: 2px solid var(--void); border-radius: 0; background: transparent; color: var(--void); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:active { transform: translateY(1px); }
+button[disabled] { cursor: default; opacity: .5; }
+:focus-visible { outline: 3px solid var(--emerald); outline-offset: 3px; }
+#go { background: var(--void); color: var(--pearl); min-width: 176px; position: relative; overflow: hidden; }
+#go i { position: absolute; inset: 0; background: var(--emerald); transform: scaleX(0); transform-origin: 0 50%; }
+#go span { position: relative; }
+.toggle { display: flex; } .toggle button { border-color: var(--line); color: var(--soft); min-height: 44px; } .toggle button + button { border-left: 0; }
+.toggle [aria-pressed=true] { background: var(--void); border-color: var(--void); color: var(--pearl); }
+.script { position: relative; font: 700 clamp(34px, 6.4vw, 76px)/1.12 var(--serif); letter-spacing: -0.02em; }
+.script textarea, .script p { width: 100%; font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; min-height: 3.4em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.script textarea { display: block; resize: none; outline: none; field-sizing: content; caret-color: var(--emerald); }
+.script p { position: absolute; inset: 0; cursor: text; pointer-events: none; }
+.reading textarea { color: transparent; caret-color: transparent; }
+.script p b { font-weight: inherit; color: #8f9693; transition: color .12s; } .script p b.said { color: var(--void); } .script p b.now { color: var(--emerald); }
+#wave { width: 100%; height: 88px; display: block; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+#note { font: 400 14px/1.6 var(--mono); color: var(--soft); min-height: 3.2em; } #note.bad { color: #a3271c; }
+#files:empty, [hidden] { display: none !important; } #files a { color: var(--void); min-height: 44px; display: inline-flex; align-items: center; }
+#own { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 20px; max-width: 68ch; } #own a, footer a { color: var(--emerald); } .file { display: inline-flex; align-items: center; } .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .file:focus-within { outline: 3px solid var(--emerald); outline-offset: 3px; }
+footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line); padding-top: 16px; } footer p { max-width: 86ch; } footer a { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 640px) { .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #voice { flex: 1; } #wave { height: 64px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header><h1>BloodTTS</h1><div class="toggle" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">English</button><button data-lang="fr" aria-pressed="false" lang="fr">Français</button></div></header>
+<main>
+  <div class="script"><textarea id="text" rows="2" maxlength="400" spellcheck="false" aria-label="Your line"></textarea><p id="read" aria-hidden="true" hidden></p></div>
+  <canvas id="wave" aria-hidden="true"></canvas>
+  <div class="row act"><button id="go"><i></i><span></span></button><select id="voice" aria-label="Voice"></select><div id="files" class="row"></div></div>
+  <p id="note" role="status"></p>
+  <section id="own" hidden><p data-t="own"></p><div class="row"><label class="file"><input type="file" id="pick" multiple accept=".gguf"><span data-t="pick"></span></label></div></section>
+</main>
+<footer><p data-t="foot"></p><a href="licences.txt" data-t="lic"></a></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

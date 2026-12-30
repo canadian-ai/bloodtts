@@ -1,18 +1,20 @@
 # 06 · CLI, npm launcher, localhost endpoint and MCP
 
 Task `m179wycmg24kh7tar5v6jzw65s8n2e39`. **Staged, not published.** The brief makes this task conditional on a
-positive decision in task 04, which has not been made; it was built so the decision is not waiting on it.
+positive decision in task 04, which is now "go" ([04-benchmarks.md](04-benchmarks.md)). Publishing still waits for the founder.
 `npm/package.json` is `"private": true`, so `npm publish` refuses it.
 
 ## What is staged
 
 | Piece | Where | What it does |
 | --- | --- | --- |
-| Native program | `dist/bloodtts` (from `scripts/build.sh`) | `speak`, `render`, `check`, `info`, `bench`, `version` |
+| Native program | `dist/bloodtts` (from `scripts/build.sh`) | `speak`, `render`, `pipe`, `check`, `info`, `bench`, `version` |
 | npm launcher | `npm/` | finds the native program for the platform, remembers the model folders, passes everything else through |
 | `bloodtts setup` | launcher | explicit model setup: explains the licence steps, checks the folder, saves three paths |
 | `bloodtts serve` | launcher | a speech endpoint on `127.0.0.1` |
 | `bloodtts mcp` | launcher | an MCP server on stdio with two tools, `speak` and `info` |
+| Web page | `dist/web/` (from `scripts/build-web.sh`) | runs in the visitor's browser: [09-browser.md](09-browser.md) |
+| Pipecat service | `integrations/pipecat/` | a voice for Pipecat agents: [09-browser.md](09-browser.md#pipecat) |
 | `bloodtts uninstall` | launcher | removes the saved setup; says the model files were left alone |
 
 The launcher has **no dependencies**. Packed it is 221 KB with the stand-in build inside (460 KB unpacked). With
@@ -77,4 +79,4 @@ folder with npm offline; `setup` refusals and success; `speak`; an offline repea
 endpoint status above including a caller who leaves; MCP tools, errors and a cancelled call; `uninstall`; `npm
 uninstall`. Sample outputs: [`evidence/03/`](../evidence/03/).
 
-Not tested: macOS, the real engine, Windows (unsupported), installing from a registry.
+Not tested: macOS, the real engine, other platforms, installing from a registry.

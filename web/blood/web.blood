@@ -1,0 +1,63 @@
+/// BloodTTS in a web page. The same splitting, stitching and captions as the program, compiled to WebAssembly. The
+/// engine is a second module beside it: `page/worker.js` answers the `btts_*` calls and copies between the two memories.
+namespace bloodtts.web
+
+/// What the page takes from us. The bytes are only valid during the call.
+shareable extern service Page {
+    fn give(what: i32, bytes: [u8]) = "page_give"
+}
+
+const WORDS: i32 = 1
+const SRT: i32 = 2
+const WAV: i32 = 3
+const PCM: i32 = 4
+const PROBLEM: i32 = 9
+
+/// Standard output is the page: 16-bit samples go to its player as they are made.
+layer Player: std.sys.Stdio needs { Page } {
+    fn read_in(mut _into: std.bytes.Bytes) -> u64 fails { std.sys.IoError } { 0 }
+    fn write_out(bytes: [u8]) fails { std.sys.IoError } { Page.give(PCM, bytes) }
+    fn write_err_bytes(_bytes: [u8]) fails { std.sys.IoError } {}
+    fn eprintln(_s: str) {}
+    fn is_tty(_fd: i32) -> bool { false }
+}
+
+fn text(bytes: [u8]) -> str { std.text.from_utf8_lossy(bytes) }
+
+/// Opens the model from the engine's own files. 0 on failure, after giving the page a PROBLEM.
+@export("bloodtts_open")
+pub fn open(backbone: [u8], decoder: [u8], data_dir: [u8], threads: i32) -> u64 needs { bloodtts.backends.neutts.C, Page } {
+    provide { bloodtts.backends.neutts.Live } {
+        bloodtts.engine.Backend.open(text(backbone), text(decoder), text(data_dir), threads) catch {
+            bloodtts.engine.SpeechError { what } => { Page.give(PROBLEM, what); 0 }
+        }
+    }
+}
+
+@export("bloodtts_voice")
+pub fn voice(model: u64, path: [u8], transcript: [u8], language: [u8]) -> u64 needs { bloodtts.backends.neutts.C, Page } {
+    provide { bloodtts.backends.neutts.Live } {
+        bloodtts.engine.Backend.voice_open(model, text(path), text(transcript), text(language)) catch {
+            bloodtts.engine.SpeechError { what } => { Page.give(PROBLEM, what); 0 }
+        }
+    }
+}
+
+/// Speaks a script and gives the page its words, subtitles and WAV. 1 when done, 0 after a PROBLEM. With `live` it also
+/// gives the samples as they are made, as `bloodtts speak --stream` does.
+@export("bloodtts_speak")
+pub fn speak(model: u64, voice: u64, voice_name: [u8], script: [u8], language: [u8], seed: u64, live: i32) -> i32
+    needs { bloodtts.backends.neutts.C, Page } {
+    provide { bloodtts.backends.neutts.Live, Player } {
+        try {
+            let n = bloodtts.streaming.narrate(model, voice, bloodtts.streaming.Request { text: text(script), language: text(language), seed, pcm_to_stdout: live != 0 })?
+            Page.give(WORDS, bloodtts.captions.words_json(n, bloodtts.engine.Backend.info(), text(voice_name)))
+            Page.give(SRT, bloodtts.captions.srt(bloodtts.captions.cues(n.text, n.words, 42)))
+            Page.give(WAV, bloodtts.audio.wav(n.samples, bloodtts.audio.RATE))
+            1
+        } catch {
+            bloodtts.engine.SpeechError { what } => { Page.give(PROBLEM, what); 0 },
+            std.sys.IoError { .. } => { Page.give(PROBLEM, "the page could not take the audio"); 0 },
+        }
+    }
+}

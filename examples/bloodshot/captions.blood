@@ -1,0 +1,91 @@
+/// Word-timed captions for a Bloodshot film: the cue types that `bloodtts render` writes, and a one-line caption
+/// track that lights each written word while it is spoken. Bloodshot 0.1.1 has no caption drawing of its own.
+namespace bloodshot
+
+/// One spoken word. `from..to` are its bytes in the cue's text; several spoken words can share one written word.
+pub struct CaptionWord { pub text: str = "", pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub from: u64 = 0, pub to: u64 = 0 }
+
+pub struct CaptionCue { pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub text: str = "", pub words: Vec<CaptionWord> = [] }
+
+/// One written word, measured and placed.
+pub struct CaptionToken { pub text: str, pub start_ns: u64, pub end_ns: u64, pub x: f32, pub w: f32 }
+
+pub struct CaptionLine { pub start_ns: u64, pub end_ns: u64, pub tokens: Vec<CaptionToken> }
+
+pub struct CaptionStyle {
+    pub x: f32 = 72.0
+    pub y: f32 = 452.0
+    pub size_pt: f32 = 20.0
+    pub face: u8 = ui.FACE_REGULAR
+}
+
+/// Measures every cue once. A written word is timed from the first to the last spoken word inside it; one that no
+/// spoken word points at (a dash) borrows the time of the word before it.
+pub fn caption_lines(cues: [CaptionCue], style: CaptionStyle) -> Vec<CaptionLine> needs { TextHost } {
+    let out: Vec<CaptionLine> = []
+    let space = exact_advance("n n", style.size_pt, style.face) - exact_advance("nn", style.size_pt, style.face)
+    for cue in cues {
+        let tokens: Vec<CaptionToken> = []
+        let x = style.x
+        let at: u64 = 0
+        let last = cue.start_ns
+        for part in cue.text.split(" ") {
+            let end = at + part.len()
+            if part.len() > 0 {
+                let begin_ns = cue.end_ns
+                let end_ns = cue.start_ns
+                let hit = false
+                for word in cue.words {
+                    if word.from < end && word.to > at {
+                        hit = true
+                        begin_ns = std.num.min(begin_ns, word.start_ns)
+                        end_ns = std.num.max(end_ns, word.end_ns)
+                    }
+                }
+                if !hit { begin_ns = last; end_ns = last }
+                last = end_ns
+                let w = exact_advance(part, style.size_pt, style.face)
+                tokens.push(CaptionToken { text: part.clone(), start_ns: begin_ns, end_ns, x, w })
+                x = x + w + space
+            }
+            at = end + 1
+        }
+        out.push(CaptionLine { start_ns: cue.start_ns, end_ns: cue.end_ns, tokens })
+    }
+    out
+}
+
+/// One line of text in a box of a known width. `draw_text_spec` sizes its box from an estimate made for the interface
+/// faces, which cuts a wider face (a monospace, say) short with an ellipsis.
+pub fn draw_text_wide(mut v: ui.View<PreviewMsg>, mut stage: Stage, key: str, text: str, w: f32, spec: TextSpec) {
+    if text.len() == 0 || spec.ink.a <= 0.004 { return }
+    let lh = line_height(spec.size_pt)
+    let g = stage.place_at(mut v, key, spec.x, spec.y, w + 4.0, lh)
+    let style = v.style(ui.Style { font: ui.Font.sized(spec.size_pt, spec.face), color: .Some(spec.ink) })
+    v.text_box("t", text, ui.Sizing.Fixed { pt: w + 4.0 }, ui.Sizing.Fixed { pt: lh }, style)
+    v.end(move g)
+}
+
+/// Draws the cue on screen at `t`. A cue stays up until the next one starts, for at most `hold` after its end.
+pub fn draw_caption_lines(
+    mut v: ui.View<PreviewMsg>, mut stage: Stage, lines: [CaptionLine], t: u64, style: CaptionStyle,
+    spoken: ui.Color, upcoming: ui.Color, mark: ui.Color,
+) {
+    let hold = ms(500)
+    for i in 0..lines.len() {
+        let until = if i + 1 < lines.len() { std.num.min(lines[i + 1].start_ns, lines[i].end_ns + hold) } else { lines[i].end_ns + hold }
+        if t >= lines[i].start_ns && t < until {
+            for k in 0..lines[i].tokens.len() {
+                let token = lines[i].tokens[k]
+                let on = ramp(t, token.start_ns, ms(50))
+                draw_text_wide(mut v, mut stage, "cap${i}_$k", token.text, token.w, TextSpec {
+                    x: token.x, y: style.y, size_pt: style.size_pt, face: style.face, ink: mix_color(upcoming, spoken, on)
+                })
+                if t >= token.start_ns && t < token.end_ns {
+                    let bar = ui.Rect.new(token.x, style.y + line_height(style.size_pt) + 2.0, token.w, 2.5)
+                    let _ = draw_panel_spec(mut v, "capbar", bar, PanelSpec { fill: mark })
+                }
+            }
+        }
+    }
+}

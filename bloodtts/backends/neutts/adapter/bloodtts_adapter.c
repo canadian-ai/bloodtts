@@ -4,6 +4,7 @@
 
 #include "neutts.h"
 
+#include <poll.h>
 #include <pthread.h>
 #include <signal.h>
 #include <stdatomic.h>
@@ -163,6 +164,11 @@ int64_t btts_peak_rss_kb(void) {
 }
 
 void btts_quiet_pipes(void) { signal(SIGPIPE, SIG_IGN); }
+
+int32_t btts_input_waiting(void) {
+    struct pollfd in = { .fd = 0, .events = POLLIN };
+    return poll(&in, 1, 0) > 0 && (in.revents & POLLIN);
+}
 
 size_t btts_version(uint8_t * out, size_t cap) { return put(neutts_version(), out, cap); }
 

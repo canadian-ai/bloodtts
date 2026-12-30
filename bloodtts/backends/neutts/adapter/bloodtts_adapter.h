@@ -77,6 +77,9 @@ void     btts_free(uint64_t job);
 /* Makes a closed pipe an error the program can report (a failed write), not a signal that kills it. */
 void     btts_quiet_pipes(void);
 
+/* Whether standard input has something to read right now. A closed pipe with nothing left in it does not. */
+int32_t  btts_input_waiting(void);
+
 /* The most memory this process has held, in kilobytes (0 if the system doesn't say). */
 int64_t  btts_peak_rss_kb(void);
 

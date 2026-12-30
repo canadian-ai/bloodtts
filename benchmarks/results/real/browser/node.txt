@@ -1,0 +1,13 @@
+== speed (WASM, Node v20.20.0)
+threads 1 run 0 state 1: 2.26 s of audio in 2077 ms, RTF 0.919, first audio 670 ms, 8 words
+threads 1 run 1 state 1: 2.26 s of audio in 1721 ms, RTF 0.762, first audio 361 ms, 8 words
+threads 1 run 2 state 1: 2.26 s of audio in 1707 ms, RTF 0.755, first audio 374 ms, 8 words
+threads 2 run 0 state 1: 2.26 s of audio in 1299 ms, RTF 0.575, first audio 418 ms, 8 words
+threads 2 run 1 state 1: 2.26 s of audio in 1131 ms, RTF 0.501, first audio 221 ms, 8 words
+threads 2 run 2 state 1: 2.26 s of audio in 1100 ms, RTF 0.487, first audio 213 ms, 8 words
+threads 4 run 0 state 1: 2.26 s of audio in 889 ms, RTF 0.393, first audio 264 ms, 8 words
+threads 4 run 1 state 1: 2.26 s of audio in 743 ms, RTF 0.329, first audio 130 ms, 8 words
+threads 4 run 2 state 1: 2.26 s of audio in 709 ms, RTF 0.314, first audio 134 ms, 8 words
+threads 4 run 0 state 1: 4.18 s of audio in 1584 ms, RTF 0.379, first audio 471 ms, 12 words
+threads 4 run 1 state 1: 4.18 s of audio in 1546 ms, RTF 0.370, first audio 226 ms, 12 words
+threads 4 run 2 state 1: 4.18 s of audio in 1220 ms, RTF 0.292, first audio 209 ms, 12 words

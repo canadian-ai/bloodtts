@@ -1,0 +1,16 @@
+# 2026-12-30T17:26:56Z bloodtts bench, 3 passes per row, English benchmark line, seed 1. Threads above the 8 physical cores.
+{"threads":8,"run":0,"first_audio_ms":65.053,"engine_ms":499.707,"seconds":4.58,"rtf":0.10910633187772927}
+{"threads":8,"run":1,"first_audio_ms":30.967,"engine_ms":438.15,"seconds":4.58,"rtf":0.09566593886462882}
+{"threads":8,"run":2,"first_audio_ms":30.818,"engine_ms":450.712,"seconds":4.58,"rtf":0.09840873362445415}
+{"threads":10,"run":0,"first_audio_ms":65.35,"engine_ms":525.12,"seconds":4.58,"rtf":0.11465502183406114}
+{"threads":10,"run":1,"first_audio_ms":33.147,"engine_ms":482.278,"seconds":4.58,"rtf":0.10530087336244542}
+{"threads":10,"run":2,"first_audio_ms":32.305,"engine_ms":509.001,"seconds":4.58,"rtf":0.11113558951965063}
+{"threads":12,"run":0,"first_audio_ms":73.348,"engine_ms":1203.467,"seconds":4.58,"rtf":0.2627657205240175}
+{"threads":12,"run":1,"first_audio_ms":55.964,"engine_ms":713.558,"seconds":4.58,"rtf":0.1557986899563319}
+{"threads":12,"run":2,"first_audio_ms":68.951,"engine_ms":899.133,"seconds":4.58,"rtf":0.19631724890829697}
+{"threads":14,"run":0,"first_audio_ms":96.392,"engine_ms":897.622,"seconds":4.58,"rtf":0.19598733624454145}
+{"threads":14,"run":1,"first_audio_ms":90.733,"engine_ms":942.912,"seconds":4.58,"rtf":0.2058759825327511}
+{"threads":14,"run":2,"first_audio_ms":57.45,"engine_ms":662.706,"seconds":4.58,"rtf":0.14469563318777293}
+{"threads":16,"run":0,"first_audio_ms":1315.658,"engine_ms":18886.963,"seconds":4.58,"rtf":4.123791048034935}
+{"threads":16,"run":1,"first_audio_ms":460.778,"engine_ms":20425.338,"seconds":4.58,"rtf":4.459680786026201}
+{"threads":16,"run":2,"first_audio_ms":1556.522,"engine_ms":18613.658,"seconds":4.58,"rtf":4.064117467248908}

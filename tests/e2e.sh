@@ -106,12 +106,16 @@ for l in en fr; do
     [[ "$(jq -r '.words | last | .text' "$j")" == *"${last: -3}"* || "$ENGINE" == real ]] && ok || bad "film-$l: the last word is '$(jq -r '.words|last|.text' "$j")', the script ends with '$last'"
 done
 
+# {shown|spoken}: the French script has the voice spell out "AI"; the text, words and captions show it as written.
+jq -e '(.text | contains("Canadian AI est") and (contains("|") | not)) and ([.words[] | select(.text == "Canadian")] | length == 3)' "$OUT/film-fr/narration.words.json" > /dev/null \
+    && grep -q "Canadian AI" "$OUT/film-fr/narration.srt" && ! grep -q "[|{}]" "$OUT/film-fr/narration.srt" && ok || bad "{shown|spoken} leaked into the French captions"
+
 # The captions for Bloodshot are Blood source: they must compile. (Checked with this compiler against a stand-in
 # for Bloodshot's two caption types; Bloodshot's own compiler, 0.0.23, is not available here.)
 if command -v blood > /dev/null; then
     mkdir -p "$OUT/cuecheck/src"
     printf 'Package { name: "cuecheck" }\n' > "$OUT/cuecheck/package.blood"
-    printf 'namespace bloodshot\npub struct CaptionWord { pub text: str = "", pub start_ns: u64 = 0, pub end_ns: u64 = 0 }\npub struct CaptionCue { pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub words: Vec<CaptionWord> = [], pub text: str = "" }\n' > "$OUT/cuecheck/src/types.blood"
+    printf 'namespace bloodshot\npub struct CaptionWord { pub text: str = "", pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub from: u64 = 0, pub to: u64 = 0 }\npub struct CaptionCue { pub start_ns: u64 = 0, pub end_ns: u64 = 0, pub words: Vec<CaptionWord> = [], pub text: str = "" }\n' > "$OUT/cuecheck/src/types.blood"
     cp "$OUT/film-en/narration.cues.blood" "$OUT/cuecheck/src/en.blood"; cp "$OUT/film-fr/narration.cues.blood" "$OUT/cuecheck/src/fr.blood"
     printf 'namespace cuecheck\ntest "cues load" {\n    let en = bloodshot.narration_en.cues()\n    let fr = bloodshot.narration_fr.cues()\n    assert en.len() > 20 && fr.len() > 20\n    assert en[0].words.len() > 0 && en[0].start_ns < en[0].end_ns\n    assert bloodshot.narration_fr.DURATION_NS > 60000000000\n}\n' > "$OUT/cuecheck/src/cue_tests.blood"
     (cd "$OUT/cuecheck" && blood test 2>&1 | tail -1 | grep -q "passed=1 failed=0") && ok || bad "the generated Bloodshot cues don't compile or load: $(cd "$OUT/cuecheck" && blood test 2>&1 | tail -5)"
@@ -133,6 +137,11 @@ if unshare -rn true 2> /dev/null; then
     expect 0 "" unshare -rn "$BIN" speak --text "Offline works." --out "$OUT/offline"
 else
     echo "note: can't remove the network here (unshare), so the offline case was not run"
+fi
+
+# The open-model pipe, as a voice agent drives it.
+if [[ -n "$MODELS" ]]; then
+    TMPDIR="$OUT" BLOODTTS_STUB_RTF=0.2 python3 "$HERE/tests/pipe_test.py" "$BIN" > "$OUT/pipe" 2>&1 && ok || bad "bloodtts pipe: $(cat "$OUT/pipe")"
 fi
 
 echo "$pass passed, $fail failed"

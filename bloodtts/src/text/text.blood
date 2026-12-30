@@ -5,6 +5,60 @@ namespace bloodtts.text
 @derive(Copy, Eq, Show)
 pub struct Span { begin: u64, end: u64 }
 
+/// A stretch of a script that is written one way and said another.
+@derive(Copy)
+pub struct Swap { shown: Span, spoken: Span }
+
+/// A script as captions show it and as the voice reads it. They differ only inside `swaps`.
+pub struct Script { shown: str, spoken: str, swaps: Vec<Swap> }
+
+/// The first `mark` in `text[from..]` before a line ends, or the text's length.
+fn find_mark(text: str, from: u64, mark: u8) -> u64 {
+    loop (i: u64 = from) {
+        if i >= text.len() || text.byte(i) == 10 { break text.len() }
+        if text.byte(i) == mark { break i }
+        continue(i + 1)
+    }
+}
+
+/// Reads `{shown|spoken}` in a script: `Canadian {AI|A I}` is captioned "Canadian AI" and said letter by letter.
+/// Braces without a bar, or with an empty side, are ordinary text.
+pub fn script(text: str) -> Script {
+    let out = Script { shown: "", spoken: "", swaps: [] }
+    let n = text.len()
+    let from: u64 = 0
+    let i: u64 = 0
+    while i < n {
+        if text.byte(i) != 123 { i = i + 1; continue }        // {
+        let close = find_mark(text, i, 125)                    // }
+        let bar = find_mark(text, i, 124)                      // |
+        if close >= n || bar >= close || bar == i + 1 || bar + 1 == close { i = i + 1; continue }
+        out.shown.push(text[from..i])
+        out.spoken.push(text[from..i])
+        let shown_at = out.shown.len()
+        let spoken_at = out.spoken.len()
+        out.shown.push(text[i + 1..bar])
+        out.spoken.push(text[bar + 1..close])
+        out.swaps.push(Swap { shown: Span { begin: shown_at, end: out.shown.len() }, spoken: Span { begin: spoken_at, end: out.spoken.len() } })
+        i = close + 1
+        from = i
+    }
+    out.shown.push(text[from..n])
+    out.spoken.push(text[from..n])
+    out
+}
+
+/// Where bytes `at` of the spoken text are in the shown text. Anything touching a swap covers all of what it shows.
+pub fn shown_span(s: Script, at: Span) -> Span {
+    let begin = at.begin
+    let end = at.end
+    for w in s.swaps {
+        if at.begin >= w.spoken.end { begin = w.shown.end + (at.begin - w.spoken.end) } else if at.begin >= w.spoken.begin { begin = w.shown.begin }
+        if at.end > w.spoken.end { end = w.shown.end + (at.end - w.spoken.end) } else if at.end > w.spoken.begin { end = w.shown.end }
+    }
+    Span { begin, end }
+}
+
 fn is_space(b: u8) -> bool { b == 32 || b == 10 || b == 13 || b == 9 }
 fn is_end_mark(b: u8) -> bool { b == 46 || b == 33 || b == 63 }          // . ! ?
 fn is_closer(b: u8) -> bool { b == 34 || b == 39 || b == 41 || b == 93 } // " ' ) ]

@@ -1,0 +1,95 @@
+# 09 · In the browser, and beside Pipecat
+
+BloodTTS runs in two more places besides the command line: a web page, and a [Pipecat](https://github.com/pipecat-ai/pipecat) voice agent. Both use the same Blood code for splitting, stitching, word times and captions.
+
+## The page
+
+`dist/web/`, for `blood-tts.canadian-ai.ca`. You type a line; your own computer reads it out loud and each word lights up as it is spoken. English and French. Then you can keep the audio, the subtitles and the word times. Nothing you type leaves the page: after the files load, it makes no requests.
+
+```sh
+scripts/build-wasm.sh                              # the engine, once: about ten minutes
+scripts/build-web.sh                               # the page
+node scripts/serve-web.mjs --models ~/neutts-models # http://localhost:4488, with your own copy of the model
+```
+
+| File | What | Size |
+| --- | --- | --- |
+| `bloodtts.wasm` | our Blood code, from the same sources as the program ([`web/blood/web.blood`](../web/blood/web.blood) is the way in) | 0.11 MB |
+| `engine.wasm`, `engine.js` | Neuphonic's engine and our C adapter, compiled with Emscripten | 6.0 MB |
+| `worker.js` | runs both off the main thread and copies between their two memories | 9 KB |
+| voices | Arthur (VCTK) and Camille (FLEURS), CC BY 4.0 | 0.14 MB |
+| the model | **not included** | 78.5 MB |
+
+It needs WebAssembly SIMD and threads, so the server must send the two isolation headers in [`vercel.json`](../web/page/vercel.json). Relaxed SIMD stays off, because not every current browser has it.
+
+### Speed
+
+Same laptop, 4 threads, the same three short sentences as [the Kokoro comparison](#beside-kokoro). Real-time factor is the time taken
+for a second of speech, so lower is faster:
+
+| | English | French |
+| --- | --- | --- |
+| BloodTTS, native | 0.169 | 0.140 |
+| **BloodTTS, in Chrome 146** | **0.311** | **0.293** |
+| Kokoro, native, ONNX Runtime | 0.651 | 0.526 |
+
+So the page runs at about half the speed of the program, and still about twice as fast as Kokoro does outside a browser. The page opens
+the model in 1.9 s once it has the files, and holds about 380 MB. With fewer threads (in Node 20): 0.50 on two, 0.76 on one, so an
+older laptop should still keep up. [Raw numbers](../benchmarks/results/real/browser/). The adapter's 115 checks also pass in WebAssembly.
+
+The first build took more than twice as long as the speech it made (2.1 on four threads). About 90% of the time was in `fmaf`: WebAssembly SIMD has no fused multiply-add, so upstream's portable kernel called a slow software version for every number. Upstream also has an AVX2 kernel, and Emscripten can compile that to WebAssembly SIMD. `build-wasm.sh` does so, with the source unchanged, and defines a fused multiply-add as a multiply and an add. The kernel checks itself bit for bit against the portable path when it starts, and both now round the same way.
+
+The rounding does differ from the native engine's, so the browser's audio is not byte for byte the program's.
+
+### What was checked
+
+In Chrome 146, by driving the page: loading the model by download and by choosing the two files, speaking in both languages,
+words lighting up in place (quotation marks, a dash, "Dr." and "$12.50" included), stopping (0.2 s), empty and wordless
+text, speaking again after an error, a 500-pixel-wide window, and that no request leaves the page's own address. The console
+stayed clean under the security headers in `vercel.json`. Not checked: Safari, Firefox, a real phone.### Before it goes live
+
+The page works, and it is **not live**. What decides it is question U4 in the [licensing audit](01-licensing-audit.md): whether CAI may pass Neuphonic's gated weights on to visitors. There are two builds:
+
+- **`build-web.sh`** asks the visitor for the two files, which they download from Neuphonic after accepting the terms. It passes no weights on. It does pass on the compiled engine, so it carries Neuphonic's licence and notices in `licences.txt`.
+- **`build-web.sh --model-url <address>`** downloads the model for them. Use it only once U4 is answered yes.
+
+## Pipecat
+
+[`integrations/pipecat/`](../integrations/pipecat/) is a `TTSService` for Pipecat 1.x. Pipecat runs the conversation: turns, transports, resampling, metrics. BloodTTS is the voice inside it.
+
+It drives a new command, `bloodtts pipe`, which keeps one model open and takes a line of JSON per request:
+
+```
+in    {"text": "Hello there."}
+out   {"pcm": 8192}   then 8192 bytes of 16-bit 24 kHz mono, as they are made
+      {"done": true, "seconds": 0.9, "first_audio_ms": 41.0, "total_ms": 150.2, "words": [["Hello", 0.0, 0.4], ...]}
+```
+
+Anything sent while it is speaking stops it, an empty line included. That is what an interruption is, and the model stays open.
+
+### Beside Kokoro
+
+Pipecat's own local voices include Kokoro, which runs natively on ONNX Runtime. Same three sentences, same laptop, one request at a time ([`benchmarks/compare_kokoro.py`](../benchmarks/compare_kokoro.py), raw rows in [`benchmarks/results/real/kokoro/`](../benchmarks/results/real/kokoro/)):
+
+| Language | Threads | Engine | First audio p50 / p95 | Real-time factor p50 / p95 | Opens in | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| English | 4 | BloodTTS | 63 / 99 ms | 0.169 / 0.277 | 0.54 s | 221 MB |
+| English | 4 | Kokoro, ONNX Runtime | 1650 / 2481 ms | 0.651 / 0.681 | 4.85 s | 638 MB |
+| English | 4 | Kokoro int8, ONNX Runtime | 1784 / 2811 ms | 0.703 / 0.752 | 1.89 s | 382 MB |
+| French | 4 | BloodTTS | 73 / 95 ms | 0.14 / 0.154 | 0.29 s | 219 MB |
+| French | 4 | Kokoro, ONNX Runtime | 1779 / 2382 ms | 0.526 / 0.559 | 2.33 s | 639 MB |
+| French | 4 | Kokoro int8, ONNX Runtime | 1857 / 2535 ms | 0.56 / 0.577 | 1.24 s | 398 MB |
+
+How to read it:
+
+- These are different models. This compares what they cost to run, not how they sound; nobody has compared that yet.
+- BloodTTS sends sound while it speaks. `kokoro-onnx` hands over a sentence when all of it is made, so its first sound waits for the whole sentence. That is how Pipecat's own service uses it.
+- Kokoro is Apache 2.0, with no limit on commercial use. NeuTTS Mini 1 has one, at US$1M of yearly revenue. For some teams that settles it.
+
+## Not done
+
+- WebGPU, and relaxed SIMD for browsers that have it. Neither has been measured, so neither is promised.
+- An ARM build. Upstream has kernels for it; nobody has run BloodTTS on one.
+- Kokoro in the browser, for a like-for-like row.
+- Phones: the page is laid out for them, and has not been tried on one.
+- PyPI. `pipecat-bloodtts` installs from this repository.

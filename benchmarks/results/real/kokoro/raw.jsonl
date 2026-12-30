@@ -1,0 +1,6 @@
+{"engine": "kokoro", "lang": "en", "threads": 4, "voice": "af_heart", "onnxruntime": "1.32.0", "requests": 12, "open_s": 4.85, "first_p50_ms": 1650, "first_p95_ms": 2481, "rtf_p50": 0.651, "rtf_p95": 0.681, "peak_mb": 638}
+{"engine": "kokoro-int8", "lang": "en", "threads": 4, "voice": "af_heart", "onnxruntime": "1.32.0", "requests": 12, "open_s": 1.89, "first_p50_ms": 1784, "first_p95_ms": 2811, "rtf_p50": 0.703, "rtf_p95": 0.752, "peak_mb": 382}
+{"engine": "bloodtts", "lang": "en", "threads": 4, "stub": false, "voice": "arthur", "requests": 21, "open_s": 0.54, "first_p50_ms": 63, "first_p95_ms": 99, "rtf_p50": 0.169, "rtf_p95": 0.277, "peak_mb": 221}
+{"engine": "bloodtts", "lang": "fr", "threads": 4, "stub": false, "voice": "camille", "requests": 21, "open_s": 0.29, "first_p50_ms": 73, "first_p95_ms": 95, "rtf_p50": 0.14, "rtf_p95": 0.154, "peak_mb": 219}
+{"engine": "kokoro", "lang": "fr", "threads": 4, "voice": "ff_siwis", "onnxruntime": "1.32.0", "requests": 12, "open_s": 2.33, "first_p50_ms": 1779, "first_p95_ms": 2382, "rtf_p50": 0.526, "rtf_p95": 0.559, "peak_mb": 639}
+{"engine": "kokoro-int8", "lang": "fr", "threads": 4, "voice": "ff_siwis", "onnxruntime": "1.32.0", "requests": 12, "open_s": 1.24, "first_p50_ms": 1857, "first_p95_ms": 2535, "rtf_p50": 0.56, "rtf_p95": 0.577, "peak_mb": 398}

@@ -1,7 +1,36 @@
 # 01 · Setup, build and timings
 
 Task: BloodTTS 01 (`m17bygne0bymwwfckp6hgp3sxd8n3sv9`). Everything below is copied from
-[`evidence/01/`](../evidence/01/), which `scripts/repro-upstream.sh` wrote on 2026-12-30.
+[`evidence/01/`](../evidence/01/), which `scripts/repro-upstream.sh` wrote on 2026-12-30. Two machines ran it: a
+cloud VM first, without weights, then the laptop, with them.
+
+## On the laptop, with the real model
+
+Evidence: [`evidence/01/laptop/`](../evidence/01/laptop/). The founder accepted Neuphonic's terms and downloaded the
+weights; they stay outside the repository. Their SHA-256s match upstream's `SHA256SUMS` and are now pinned.
+
+| | |
+| --- | --- |
+| Machine | AMD Ryzen 7 4800H (8 cores, 16 threads), 7.4 GB of RAM available. No GPU used. |
+| Compiler | Clang 23.1.8. **GCC 9.4 is too old** to build NeuTTS. |
+| Cold build | configure 4.9 s, compile 124 s at `-j 16`, 662 steps |
+| Speech made | one English and one French line; both WAVs and their word timings pass the release contract |
+
+Upstream's own tool, one pass per row (real-time factor: seconds of work per second of speech):
+
+| Threads | English | French | First audio, English / French |
+| --- | --- | --- | --- |
+| 1 | 0.250 | 0.261 | 189 / 347 ms |
+| 8 | 0.099 | 0.091 | 62 / 92 ms |
+| 16 | **7.756** | **7.895** | 4,573 / 8,752 ms |
+
+**Never use every logical thread.** At 16 threads on 8 cores, speech took about 80 times longer than at 8. BloodTTS
+shows the same cliff ([`threads-over-cores.jsonl`](../benchmarks/results/real/threads-over-cores.jsonl)): 0.10 at 8
+and 10 threads, 0.15 to 0.26 at 12 and 14, over 4 at 16. The likely cause is ggml's threads spinning while they wait
+for each other with no core left over for anything else; that was not proven. Leave `--threads` alone: the engine
+picks 4.
+
+The rest of this page is the first run, on the VM.
 
 ## What ran and what did not
 
@@ -11,10 +40,10 @@ Task: BloodTTS 01 (`m17bygne0bymwwfckp6hgp3sxd8n3sv9`). Everything below is copi
 | Check out NeuTTS and ggml at the pins, unmodified | **Done**: hashes in `upstream-hashes.txt` |
 | Build upstream's C library and its `neutts` example | **Done**: `neutts 2.1.0`, 662 build steps |
 | Build BloodTTS's word-timing probe against `libneutts` | **Done**: compiles, links and runs (`--info`); its WAV and words pair passes the contract with the stand-in engine |
-| Speak English and French; record timings and a sample WAV | **Not done: blocked.** No authorised weights. |
-| Pin model checksums | **Not done: blocked** for the same reason. |
+| Speak English and French; record timings and a sample WAV | Blocked on the VM (no authorised weights). **Done on the laptop**, above. |
+| Pin model checksums | Blocked on the VM. **Done on the laptop.** |
 
-**Two things differ from the brief and must not be read as done:**
+**About the VM run only:**
 
 1. **This was not the laptop.** The run was on a 2-core cloud VM (below), because the agent session had no way
    to run commands on the laptop. The build recipe is the same; every number here describes the VM.
@@ -22,7 +51,7 @@ Task: BloodTTS 01 (`m17bygne0bymwwfckp6hgp3sxd8n3sv9`). Everything below is copi
    that accepted Neuphonic's terms, and `huggingface.co` was not reachable from the VM. Nobody's token was used
    or requested. Per the brief, the gap is reported and [`fixtures/stub/`](../fixtures/stub/) stands in.
 
-There are therefore **no speed measurements of any kind** in this task. The stub WAVs are tones, not speech.
+The VM therefore gave **no speed measurements**. The stub WAVs are tones, not speech.
 
 ## The machine (`environment.txt`)
 

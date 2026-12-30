@@ -6,33 +6,66 @@ Task `m17az3rb2k5ez1veghgx8797nd8n2gry`.
 
 | Part | State |
 | --- | --- |
-| Original 70 to 80 s script per language, with Montréal, currency and dates | done: [`examples/`](../examples/) |
+| Original 60 to 90 s script per language, with Montréal, currency and dates | done: [`examples/`](../examples/), 61.1 s and 74.0 s spoken |
 | Sentence splitting below the engine's limit | done, tested |
 | PCM stitched with sample offsets | done, tested (no gaps, no overlaps, every sample accounted for) |
 | JSON and SRT export | done, plus Bloodshot cue source |
-| File handoff to Bloodshot with independent compiler pins | done on our side; Bloodshot's side is **not compiled** |
-| Two captioned films rendered with Bloodshot | **not done** |
-| Listening notes (intelligibility, pronunciation, sync) | **not possible**: no speech was made |
+| File handoff to Bloodshot with independent compiler pins | done: Bloodshot 0.1.1 compiles the cues and the film with its own Blood 0.0.23 |
+| Captioned film rendered with Bloodshot, real speech, English | done: 62.7 s, 1920x1080, 30 fps, with the checks described below |
+| The same film in French | done: 75.6 s, same source and settings. It is evidence for this task only: the founder wants the *launch* film narrated in English |
+| Checks a machine can make (words, sync, clipping) | done, below |
+| Listening notes by a person | **not done.** The agent can't hear. |
 
-Two blockers, both outside the code: no model weights (see task 01), and no Bloodshot build. Bloodshot's Linux
-build needs a Vulkan driver, FFmpeg 8 headers and wgpu-native; the agent's machine had no Vulkan package to
-install and could not reach Bloodshot's release host.
+## The films
 
-## What was rendered instead
+One source, [`narrated.blood`](../examples/bloodshot/narrated.blood), makes either language. Every scene and move is timed from
+the narration's own cues, so a new take or another language needs no re-timing. `narrated_en.blood` and
+`narrated_fr.blood` hold only the words on screen. Bloodshot 0.1.1 has no caption drawing of its own, so
+[`captions.blood`](../examples/bloodshot/captions.blood) adds a one-line track that marks the word being spoken.
 
-With the stand-in engine, both scripts went through the whole pipeline:
+This is a test film about Canadian AI, as the task asks. The launch film about BloodTTS is a separate one:
+[08-launch-film-format.md](08-launch-film-format.md).
 
-| | English | French |
+```sh
+bloodtts render --script examples/script.fr.txt --lang fr --out-dir out/fr
+# in a Bloodshot 0.1.1 checkout, with examples/bloodshot/*.blood in src/examples/flagship/:
+cp out/fr/narration.cues.blood src/examples/flagship/narration_fr.blood
+cp out/fr/narration.wav        target/narration/fr.wav
+./scripts/bloodshot build narrated_fr
+./target/narrated_fr -o film-fr.mp4 --size 1920x1080
+```
+
+## What the checks found
+
+Each narration was transcribed by a local Whisper model (large-v3-turbo) and compared with its script, sentence by
+sentence. [`evidence/03/laptop/`](../evidence/03/laptop/) has the transcripts, words files, subtitles and sync report,
+and both films: `film-en.mp4` and `film-fr.mp4` (720p copies of the 1080p renders) with a sheet of stills from each.
+
+| | English (`arthur`) | French (`camille`) |
 | --- | --- | --- |
-| Audio (tones) | 68.2 s | 79.4 s |
-| Words placed | 153 | 169 |
-| Pieces stitched | 5 | 6 |
-| Samples at full scale | 0 | 0 |
+| Sentences transcribed as written | 20 of 20 | 20 of 20, apart from silent endings (17 before the fix below) |
+| Dates and money | "$50", "$150", "January 12, 2027", "March 1" | "50 $", "150 $", "le 12 janvier 2027", "1er mars" |
+| "Montréal", "IA" | right | right |
+| Caption sync at pauses, worst | 65 ms | 65 ms |
+| Clipped samples | 0 | 0 |
 
-`scripts/preview-film.py` then made a captioned preview of each with ffmpeg: the text as written, the active word
-highlighted at the engine's reported time. Spot checks of frames against `narration.words.json` matched (at 14.0 s
-the French preview highlights "équipe", timed 13.845 to 14.265 s). The outputs are in
-[`evidence/03/`](../evidence/03/). **These are not Bloodshot films and the audio is not speech.**
+A transcript shows that a machine heard the right words. It says nothing about accent, rhythm or whether a Quebecer
+would accept the voice. **Please listen before using either.**
+
+Two faults only real speech could show, both fixed:
+
+1. **French read "Canadian AI" as "Canadian Eye"**, all three times: it said the letters by their French names, in a
+   quarter of a second. Scripts can now say `{AI|é aï}`: captioned "AI", spoken as spelled. How good it sounds is a
+   question for a listener.
+2. **Captions ran across sentence ends.** Neuphonic's library counts a full stop as part of its word; the stand-in
+   engine doesn't, so the tests passed. Fixed, with a test in the real engine's shape.
+
+### Bloodshot's own check fails
+
+Before it renders, Bloodshot 0.1.1 checks every frame and stops on any finding. The English film has 1,631, so both were rendered
+with `--no-verify`. They are about style: 710 on motion (mostly things that appear without easing in), 251 on moving text
+that isn't on whole pixels, 243 on contrast, 194 on fast moves that may strobe, 233 on padding and clipping. It found no
+dropped frames, overflowing or overlapping text, or audio faults. Good enough for a test of the handoff; not a film to publish.
 
 ## The handoff
 
@@ -46,20 +79,8 @@ the French preview highlights "équipe", timed 13.845 to 14.265 s). The outputs 
 | `narration.cues.blood` | `bloodshot.CaptionCue` values with word timings, as Blood source |
 
 The cue file contains only literals, so Bloodshot compiles it with its own compiler (0.0.23) while BloodTTS stays
-on 0.0.28. It is checked on every build: it compiles and loads under 0.0.28 against stand-ins for Bloodshot's two
-caption types. Whether it compiles under 0.0.23 is **unverified**.
-
-[`examples/bloodshot/narrated.blood.txt`](../examples/bloodshot/narrated.blood.txt) is a film that plays the
-narration with `draw_captions`. It is a sketch from reading Bloodshot's source and has never been compiled.
-
-## To finish, on a machine with weights and Bloodshot
-
-1. `bloodtts render` both scripts with the real engine.
-2. Listen. Note each of: unintelligible words, wrong pronunciation ("Montréal", "$150", "150 $", "January 12,
-   2027", "le 12 janvier 2027", "1er mars", "IA"), clipping, repeated words, missing endings. The model has one
-   French tag, `fr`, and no Canadian French variant.
-3. Compile the film sketch in Bloodshot, fix it, render both languages.
-4. Attach both renders, the commands and the notes.
+on 0.0.28. It is checked on every build against stand-ins for Bloodshot's two caption types, and was compiled for
+real by Bloodshot 0.1.1 for the films above.
 
 ## Known caption limits
 

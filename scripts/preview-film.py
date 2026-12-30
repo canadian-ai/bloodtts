@@ -13,7 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-VOID, PEARL, ZINC, EMERALD = "171717", "f0f0f0", "a8a8a8", "10b981"   # CAI brand tokens
+VOID, PEARL, ZINC, EMERALD = "161717", "eff0f0", "a4aba8", "0f7b4e"   # CAI brand tokens
 
 
 def ass_colour(rgb):

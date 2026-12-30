@@ -95,6 +95,7 @@ CC_BIN="${CC:-$(command -v clang || command -v cc)}"; CXX_BIN="${CXX:-$(command 
 
 # 3. Build, timed. Telemetry is compiled out (NEUTTS_TELEMETRY_DEFAULT=-1), so nothing can be sent.
 GEN=(); command -v ninja > /dev/null && GEN=(-G Ninja)
+COLD=yes; [[ ! -e "$BUILD/CMakeCache.txt" ]] || COLD=no
 JOBS="$( (nproc || sysctl -n hw.logicalcpu) 2> /dev/null)"
 t0="$(now_ms)"
 cmake -S "$SRC/runtime" -B "$BUILD" "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER="$CC_BIN" \
@@ -123,11 +124,13 @@ fi
 probe_info="$("$PROBE" --info)" || die "the word-timing probe doesn't run"
 [[ "$probe_info" == *"neutts_telemetry_enabled=0"* ]] || die "telemetry is not off in this build: $probe_info"
 
+# Ninja prints "[12/662] ...", Make prints "[ 12%] Building ...". Count whichever this build used.
+STEPS="$(grep -cE '^\[[0-9]+/[0-9]+\]|^\[ *[0-9]+%\] (Building|Linking|Generating)' "$LOGS/build-compile.log" || true)"
 {
     echo "configure_ms   $((t1 - t0))   (0 work if already configured; first run also fetches ICU 78.3's sources)"
     echo "compile_ms     $((t2 - t1))   (-j $JOBS; first run builds the trimmed ICU, ggml and the runtime; a re-run is incremental)"
-    echo "build_steps    $(grep -c '^\[[0-9]*/[0-9]*\]' "$LOGS/build-compile.log" || true)"
-    echo "build_kind     $([[ "$(grep -c '^\[[0-9]*/[0-9]*\]' "$LOGS/build-compile.log" || true)" -gt 100 ]] && echo 'cold (from an empty build folder)' || echo 'incremental: the timings above are NOT a full build; delete the build folder to measure one')"
+    echo "build_steps    $STEPS"
+    echo "build_kind     $([[ "$COLD" == yes ]] && echo 'cold (from an empty build folder)' || echo 'incremental: the timings above are NOT a full build; delete the build folder to measure one')"
     echo "warnings       $(grep -c 'warning:' "$LOGS/build-compile.log" || true) lines, $(grep 'warning:' "$LOGS/build-compile.log" | sed 's/.*warning: //' | sort -u | wc -l | tr -d ' ') distinct"
     echo "march_native   $(grep -c -- '-march=native' "$BUILD/build.ninja" 2> /dev/null || grep -rc -- '-march=native' "$BUILD/compile_commands.json" 2> /dev/null || echo '?') build rules use -march=native (ggml's GGML_NATIVE default off Apple): this binary is tuned to THIS CPU"
     echo "neutts_version $("$BIN" --version 2>&1 | head -1)"
@@ -156,7 +159,7 @@ if [[ -z "$MODELS" || ! -f "$MODELS/neutts-backbone-q8_0.gguf" || ! -f "$MODELS/
         echo "proof    the tool without weights:"
         "$BIN" --backbone "$WORK/absent-backbone.gguf" --decoder "$WORK/absent-decoder.gguf" \
             --voice "$SRC/neutts/voices/$EN_VOICE.mtv" --voice-text "$(voice_text "$EN_VOICE")" \
-            --text "$EN_TEXT" --data "$BUILD/neutts-data" --out "$WORK/never.wav" 2>&1 | sed 's/^/         /' || true
+            --text "$EN_TEXT" --data "$BUILD/neutts-data" --out "$WORK/never.wav" 2>&1 | sed "s|$WORK/||; s/^/         /" || true
         echo "next     scripts/repro-upstream.sh --models <folder with the two .gguf files>"
     } > "$EVID/synthesis-result.txt"
     cat "$EVID/synthesis-result.txt"

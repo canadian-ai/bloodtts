@@ -1,0 +1,110 @@
+/// One open model, many requests: how a voice agent keeps BloodTTS warm. A request is a line of JSON on standard
+/// input; the answer is lines of JSON on standard output, each audio line followed by that many bytes of sound.
+///
+///   in    {"text": "Hello there."}                            optional: "seed"
+///   out   {"pcm": 8192}  then 8192 bytes of 16-bit 24 kHz mono, as they are made
+///         {"done": true, "seconds": 1.2, "first_audio_ms": 41.0, "total_ms": 150.2, "words": [["Hello", 0.0, 0.4], ..]}
+///
+/// Each request ends with exactly one of `done`, `stopped` or `error`. Anything sent while it is speaking stops it, an
+/// empty line included, so an interruption costs one buffer of audio and the model stays open.
+namespace bloodtts.pipe
+
+/// Whoever is at the other end of standard input.
+pub shareable extern service Caller {
+    /// Not 0 when they have sent something we haven't read.
+    fn waiting() -> i32 = "btts_input_waiting"
+}
+
+/// Standard output for one request: each write goes out as an audio line and its bytes. A write after the caller has
+/// spoken fails as a closed pipe does, which is how `narrate` knows to stop.
+layer Framed: std.sys.Stdio needs { std.sys.Stdio, Caller } {
+    fn read_in(mut into: std.bytes.Bytes) -> u64 fails { std.sys.IoError } { std.sys.Stdio.read_in(mut into)? }
+    fn write_out(bytes: [u8]) fails { std.sys.IoError } {
+        if Caller.waiting() != 0 { fail std.sys.IoError { kind: .BrokenPipe, path: "<stdout>" } }
+        let frame = std.bytes.Bytes.with_capacity(bytes.len() + 32)
+        frame.push_str("{\"pcm\": ${bytes.len()}}\n")
+        frame.push_bytes(bytes)
+        std.sys.Stdio.write_out(frame.view_of())?
+    }
+    fn write_err_bytes(bytes: [u8]) fails { std.sys.IoError } { std.sys.Stdio.write_err_bytes(bytes)? }
+    fn eprintln(s: str) { std.sys.Stdio.eprintln(s) }
+    fn is_tty(fd: i32) -> bool { std.sys.Stdio.is_tty(fd) }
+}
+
+@derive(std.Json)
+struct Ask { text: str, seed: u64 = 1 }
+
+/// Where the first line in `bytes` ends, if a whole one is there.
+fn line_end(bytes: [u8]) -> Option<u64> {
+    for i in 0..bytes.len() { if bytes[i] == 10 { return .Some(i) } }
+    .None
+}
+
+fn error(what: str) -> str { "{\"error\": ${std.json.encode(what)}}\n" }
+
+fn done(n: bloodtts.streaming.Narration) -> str {
+    let s = "{\"done\": true, \"seconds\": "
+    std.text.push_f64(mut s, bloodtts.streaming.seconds(n), 3)
+    s.push(", \"first_audio_ms\": ")
+    std.text.push_f64(mut s, n.first_audio_ms, 1)
+    s.push(", \"total_ms\": ")
+    std.text.push_f64(mut s, n.total_ms, 1)
+    s.push(", \"words\": [")
+    // Each word as the text shows it. `{CAI|C A I}` is three words to the engine and one to the reader.
+    let i: u64 = 0
+    while i < n.words.len() {
+        let w = n.words[i]
+        let end = w.end_s
+        let next = i + 1
+        while next < n.words.len() && n.words[next].src_begin == w.src_begin && n.words[next].src_end == w.src_end {
+            end = n.words[next].end_s
+            next = next + 1
+        }
+        s.push(if i > 0 { ", [" } else { "[" })
+        s.push(std.json.encode(n.text[w.src_begin..w.src_end].clone()))
+        s.push(", ")
+        std.text.push_f64(mut s, w.start_s, 3)
+        s.push(", ")
+        std.text.push_f64(mut s, end, 3)
+        s.push("]")
+        i = next
+    }
+    s.push("]}\n")
+    s
+}
+
+/// Speaks one request and says how it ended.
+fn answer(model: u64, voice: u64, language: str, max_chunk_bytes: u64, line: [u8]) -> str
+    needs { bloodtts.engine.Backend, std.sys.Stdio, Caller } {
+    try {
+        let a = std.json.decode_bytes<Ask>(line)?
+        let req = bloodtts.streaming.Request { text: a.text, language: language.clone(), seed: a.seed, max_chunk_bytes, pcm_to_stdout: true }
+        let n = provide { Framed } { bloodtts.streaming.narrate(model, voice, req)? }
+        if n.cancelled { "{\"stopped\": true}\n" } else { done(n) }
+    } catch {
+        std.json.Bad { .. } => error("a request is a line of JSON with a \"text\""),
+        bloodtts.engine.SpeechError { what } => error(what),
+        std.sys.IoError { .. } => error("couldn't write the audio"),
+    }
+}
+
+/// Answers requests until standard input closes.
+pub fn serve(model: u64, voice: u64, voice_name: str, language: str, max_chunk_bytes: u64)
+    needs { bloodtts.engine.Backend, std.sys.Stdio, Caller } fails { std.sys.IoError } {
+    let i = bloodtts.engine.Backend.info()
+    std.sys.Stdio.write_out("{\"ready\": true, \"sample_rate\": ${i.sample_rate}, \"voice\": ${std.json.encode(voice_name)}, \"language\": ${std.json.encode(language)}, \"stub\": ${i.stand_in}}\n")?
+    let held: std.bytes.Bytes = std.bytes.Bytes.new()
+    loop {
+        let end = line_end(held.view_of())
+        if end is .Some(at) {
+            let line = held.view_of()[0..at].to_vec()
+            held.consume(at + 1)
+            if line.is_empty() { continue }
+            // Two requests that arrived together: the later one is what the caller wants now.
+            let newer = line_end(held.view_of()) is .Some(_)
+            std.sys.Stdio.write_out(if newer { "{\"stopped\": true}\n" } else { answer(model, voice, language, max_chunk_bytes, line.view_of()) })?
+            continue
+        }
+        if std.sys.Stdio.read_in(mut held)? == 0 { return }
+    }
+}

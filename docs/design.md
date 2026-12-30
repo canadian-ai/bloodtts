@@ -63,4 +63,4 @@ A piece the engine refuses or cuts short at its 30 s limit is split in two and s
 
 - **A narration cache** keyed by text, voice, seed and engine version, so a film re-render skips unchanged lines.
 - **A second real backend.** The interface is ready; none is wired.
-- **Windows.** The adapter uses POSIX threads.
+- **Other platforms.** The adapter uses POSIX threads.

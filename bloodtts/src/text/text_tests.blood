@@ -81,3 +81,42 @@ test "every word of a long script lands in exactly one chunk" (seed: u64) {
     }
     assert total == script.trim().split(" ").len()
 }
+
+test "{shown|spoken} splits a script into what is read and what is said" {
+    let s = script("Chez Canadian {AI|A I}. À {50 $$|cinquante dollars} l'heure.")
+    assert s.shown == "Chez Canadian AI. À 50 $$ l'heure."
+    assert s.spoken == "Chez Canadian A I. À cinquante dollars l'heure."
+    assert s.swaps.len() == 2
+}
+
+test "braces that aren't a pair are left alone" {
+    for t in ["a {b} c", "a {b| c", "a {|b} c", "a {b|} c", "a } b | c {", "{"] {
+        let s = script(t)
+        assert s.shown == t && s.spoken == t && s.swaps.len() == 0
+    }
+}
+
+/// What captions show for the `nth` spoken word equal to `word`.
+fn shown(s: Script, word: str, nth: u64) -> str {
+    let at: u64 = 0
+    let seen: u64 = 0
+    for w in s.spoken.split(" ") {
+        if w == word {
+            if seen == nth { return piece(s.shown, shown_span(s, Span { begin: at, end: at + w.len() })) }
+            seen = seen + 1
+        }
+        at = at + w.len() + 1
+    }
+    "not said"
+}
+
+test "words land on what is shown, before, inside and after a swap" {
+    let s = script("Canadian {AI|A I} aide. {IA|I A}! Oui.")
+    assert shown(s, "Canadian", 0) == "Canadian"
+    assert shown(s, "A", 0) == "AI"
+    assert shown(s, "I", 0) == "AI"
+    assert shown(s, "aide.", 0) == "aide."
+    assert shown(s, "I", 1) == "IA"
+    assert shown(s, "A!", 0) == "IA!"
+    assert shown(s, "Oui.", 0) == "Oui."
+}

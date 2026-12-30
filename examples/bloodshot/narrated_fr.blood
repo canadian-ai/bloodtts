@@ -1,0 +1,25 @@
+/// The narrated CAI story in French.
+namespace bloodshot.narrated_fr
+
+pub fn main() -> u8 {
+    let copy = bloodshot.narrated.Copy {
+        known: "Le problème est connu.", missing: "Il manque l'équipe."
+        studio: ["Un studio de création", "à Montréal."]
+        you: "Vous apportez", you_bring: "L'expertise"
+        we: "Nous apportons", we_bring: ["Stratégie", "Ingénierie", "Design", "IA"], we_keys: ["stratégie", "l'ingénierie", "design", "l'IA"]
+        example: "Exemple fictif", hour: "1 heure", rate: "50 $$", total: "150 $$", before: "avant le début des travaux"
+        day_one: "12 janvier", day_last: "1er mars", days: "48 jours", described: "Problème décrit", tested: "Logiciel à l'essai"
+        small: "Commencer petit.", site: "Votre entreprise", tools: ["Soumissions", "Réservations", "Paiements", "Suivis"], tool_keys: ["soumissions", "réservations", "paiements", "suivis"]
+        platform: "Une seule plateforme.", more: "Plus à chaque projet."
+        close: ["Vous connaissez l'industrie.", "Nous construisons le logiciel.", "Ensemble, l'entreprise."]
+        help: "Ici pour vous aider."
+        credits: [
+            "Narration et sous-titres : BloodTTS, avec la voix de NeuTTS Mini 1 de Neuphonic.",
+            "Voix : FLEURS, Google, CC BY 4.0. Texte de référence : FLoRes, Meta, CC BY-SA 4.0. Film : Bloodshot.",
+            "Canadian AI est une entreprise privée, non associée au gouvernement du Canada.",
+        ]
+    }
+    provide { bloodshot.FilmHost } {
+        bloodshot.narrated.run(copy, bloodshot.narration_fr.cues(), bloodshot.narration_fr.DURATION_NS, bloodshot.narration_fr.STAND_IN, "target/narration/fr.wav")
+    }
+}

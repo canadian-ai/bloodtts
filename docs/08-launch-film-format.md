@@ -1,8 +1,9 @@
 # Launch film: format research
 
-Research for the BloodTTS launch film (tasks 03 and 07). Recorded 2026-12-30. **No film was rendered from this
-research.** It says what the reference does, how that maps onto CAI's own cast, music and pipeline, and what is in
-the way.
+Research for the BloodTTS launch film (task 07). Recorded 2026-12-30. It says what the reference does, how that maps
+onto our own cast, music and pipeline, and how the film was built from it.
+
+**The film is about BloodTTS, not Canadian AI.** Canadian AI appears once, as the maker, at the end.
 
 ## The reference
 
@@ -36,24 +37,23 @@ from a reference.
 5. **One idea per card**, about two to four seconds each, around twenty cards in a minute.
 6. **Spoken line shown as a monospace subtitle** at the bottom: the same thing BloodTTS produces.
 
-## Mapping to CAI
+## Mapping to our film
 
-| Reference | CAI version |
+| Reference | Our version |
 | --- | --- |
-| Clay mascot cold open | A character from the flat cast in `canadian-ai-motion/open-launch-videos/packages/cai-brand/flat-cast.tsx`: sproute, atlas, pip, maple, skye, gizmo, poppy. One speaks the first line; BloodTTS supplies the voice and the word-timed subtitle. |
-| Red, pink, black | CAI tokens: void `#171717`, pearl `#f0f0f0`, emerald `#10b981`. Emerald plays the role of the red; pearl the pale card. |
-| Condensed serif + mono | CAI's own display face and mono from the brand system. Do not copy the reference's typefaces. |
-| Benchmark cards | Only measured BloodTTS numbers, each with its machine and method line. **None exist yet** (task 04). |
+| Clay mascot cold open | A character from the flat cast in `canadian-ai-motion/open-launch-videos/packages/cai-brand/flat-cast.tsx`: sproute, atlas, pip, maple, skye, gizmo, poppy. Gizmo speaks the first line. An ElevenLabs voice narrates (the founder's choice), and the film stops three times for BloodTTS's own voice, labelled on screen. |
+| Red, pink, black | CAI tokens: void `#161717`, pearl `#eff0f0`, emerald `#0f7b4e`. Cards alternate pearl and void; emerald is an accent only, never text and never a full card. |
+| Condensed serif + mono | Playfair Display and IBM Plex Mono, both open licence. Do not copy the reference's typefaces. |
+| Benchmark cards | Only measured BloodTTS numbers, each with its machine and method line ([04-benchmarks.md](04-benchmarks.md)). |
+| 3D | Four shots made with Baku (Blender, scripted, rendered on the laptop): a laptop that opens and lights a play mark, the name in red rising out of a dark pool, the model as 79 blocks of a megabyte each, and BloodTTS's own clip as a row of ceramic bars that rise with the voice. |
 | Code card | The one `bloodtts render` command and three lines of the words file. |
-| Integration puns | Bloodshot, npm, MCP, the localhost endpoint. |
-| End card | Official CAI logo (the two-wrench mark, animated the house way), the repo, the command, "Canadian AI. Here to help.", and the line that CAI is not associated with the government. |
+| Integration puns | Left out: none of them has been tried by a user yet. |
+| End card | The BloodTTS name, the repo, the command, and credits: who narrates, whose model speaks, and Canadian AI as the maker, with its small mark and the line that it is not associated with the government. |
 | Music | An instrumental from CAI's own beat library: `scripts/music/beats.mjs find`, then `cut`. Never a track with vocals. |
-| Captions | From `narration.words.json`, in monospace, at the bottom, word by word. |
-| Second language | The same film in French from `script.fr.txt`: same cards, French type, French narration. |
-
-A draft card order, about 60 s: character line, the problem (captions arriving late), "ONE PASS", "NO ALIGNER",
-"RUNS OFFLINE", two or three benchmark cards, the command, the words file, integrations, "EN + FR" with the cast,
-end card.
+| Captions | Monospace, at the bottom, word by word. On BloodTTS's own clips, from its own word times. |
+| Second language | Narration is English only (the founder's choice). One labelled BloodTTS clip speaks French, right after the English one, to show that it does both. |
+| The name "in blood" | Right after the name card, the name again as red letters standing in a dark, rippling pool: the founder asked for this look, after another launch clip. Our own scene and an open-licence typeface (Instrument Serif); nothing is taken from that clip. It is the only card that leaves the emerald, pearl and void palette. |
+| Comparisons | Two cards the founder asked for: BloodTTS against Kokoro on the same laptop, and what a year of an ElevenLabs plan costs at three amounts of narration. Both footnotes say that sound isn't compared. |
 
 ## How to build it
 
@@ -63,27 +63,15 @@ Use the motion repo's own process, not a new one:
   start of phase 0; a frame-accurate shot list still has to be made from the reference file itself.
 - `docs/cai-storyboard-guidelines.md`: brand system, sound (section 9), visual QA, claims sign-off (section 13).
 - Remotion in `open-launch-videos/`, as a new study under `videos/`. Renders must be pure functions of the frame.
-- Narration: `bloodtts render` both scripts, then read `narration.wav` and `narration.words.json` from the
-  composition. `scripts/preview-film.py` already shows the caption timing working.
+- Lines, takes and word times: `lines.json`, `cut-narrator.mjs` (the ElevenLabs take) and `speak.mjs` (BloodTTS) in
+  the study folder.
 
-## What is in the way
+## What was built
 
-1. **No speech yet.** The model weights are still not on any machine BloodTTS has run on. A film whose subject is
-   narration cannot ship with tones.
-2. **No benchmark numbers.** The middle of the reference is its numbers. Ours are blank until task 04 runs.
-3. **The laptop is Windows.** BloodTTS's C adapter uses POSIX threads and has not been built on Windows. It
-   should build under WSL, which the beat library's default path (`/mnt/g/My Drive/...`) suggests is already how
-   the motion repo is used there. Untested.
-4. **The music is on the laptop.** The beat files are read from Google Drive for Desktop on that machine. They
-   are not in any repository.
-5. **The agent could not run commands on the laptop.** In the session that wrote this, the laptop had no shared
-   folder and no shell, and its in-app browser did not respond. The film has to be built by a session running on
-   the laptop itself.
+`canadian-ai-motion`, `open-launch-videos/videos/86-bloodtts/`: 24 cards, 96 s, 1920x1080, narrated in English with one French clip. Public release needs the
+founder's sign-off, and the repository address on the end card needs the repository to be public first.
 
-## Order of work
+The savings card names ElevenLabs. Its terms ask for written permission to use the name, so get that or switch the card to a
+neutral phrase before release (one constant in the film's `facts.ts`).
 
-1. On the laptop, in WSL: get the weights, then run the README's "finish task 01" steps. This unblocks
-   everything.
-2. `benchmarks/run.sh` with the real engine: the numbers for the cards, and the go/stop decision.
-3. Render both narrations; listen; fix the scripts where pronunciation is wrong.
-4. Build the film as a study in `canadian-ai-motion`, following this format.
+The film doesn't mention the browser page ([09-browser.md](09-browser.md)), which isn't live. Once the page is live, its address is a better last line than the build command.

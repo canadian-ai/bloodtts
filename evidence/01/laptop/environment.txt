@@ -1,0 +1,12 @@
+date_utc     2026-12-30T17:15:04Z
+kernel       Linux 6.6.114.1-microsoft-standard-WSL2 x86_64
+os           Ubuntu 20.04.6 LTS
+cpu_model    AMD Ryzen 7 4800H with Radeon Graphics
+cores        16 logical
+memory       7.4 GB
+cpu_flags    avx avx2 bmi2 f16c fma sse4_2 
+virtualised  yes
+cc           Homebrew clang version 23.1.8
+cxx          Homebrew clang version 23.1.8
+cmake        cmake version 4.5.1
+generator    Unix Makefiles

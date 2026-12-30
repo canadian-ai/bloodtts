@@ -1,0 +1,6 @@
+en
+  pauses 33  median 10 ms  p95 50 ms  mean signed -18 ms  worst -65 ms at 34.20 s (By)
+  over 100 ms: none
+fr
+  pauses 31  median 5 ms  p95 20 ms  mean signed -8 ms  worst -65 ms at 65.64 s (projet.)
+  over 100 ms: none
