@@ -12,7 +12,7 @@ before any public or paid release.
 - **Internal feasibility work is covered.** Building upstream's code, running it with weights that a CAI person
   downloaded under their own accepted terms, and making internal demo films are all within the NeuTTS Open
   License v1.1 as long as Canadian AI's Legal Entity is under the revenue threshold.
-- **Nothing gated may enter this repository or any release**: no `.gguf`, no `.mlmodelc`, no token.
+- **Nothing gated may enter this repository**, and the demo page is the only place CAI passes the weights on (section 3): no `.gguf`, no `.mlmodelc`, no token.
   `scripts/check-no-gated-assets.sh` enforces it.
 - **A public release is not cleared.** Seven questions are open (the last section). The brief already forbids a
   public release, so none blocks tasks 02 to 04.
@@ -104,8 +104,12 @@ The text is Apache 2.0's structure with a commercial limit added. Section number
 - The same script says an app may be given "a copy of its files on your own server", so Neuphonic contemplates
   re-hosting for one's own app. Whether CAI may re-host weights **for third parties** (an npm package, a public
   installer, an MCP server that downloads them) is **UNRESOLVED**: it would bypass the gate that collects each
-  user's acceptance. Until answered, BloodTTS ships **no weights and no download helper that carries
-  credentials**; users bring weights they obtained themselves.
+  user's acceptance. Until answered, the program ships **no weights and no download helper that carries
+  credentials**; its users bring weights they obtained themselves.
+- **Exception, decided by the founder on 30 December 2026:** the demo page at `blood-tts.canadian-ai.ca` serves the
+  backbone and decoder, unmodified, with `LICENSE` and the third-party notices beside them and a link to the licence
+  before loading. The basis is section 4, which allows redistribution. The founder is asking Neuphonic to confirm;
+  no answer yet. [Taking it down](09-browser.md#the-model) is one build and one deploy.
 - BloodTTS rules, enforced by scripts in this repo:
   1. Weights live outside the repository. `repro-upstream.sh` and `pin-model-checksums.sh` refuse a models folder
      inside it.
@@ -156,7 +160,7 @@ narration as synthetic wherever CAI's own disclosure practice calls for it.
 | U1 | How is "annual revenue" measured, and does the Legal Entity include CAI's ventures and any parent? | Decides when the paid licence is needed. | Neuphonic, counsel |
 | U2 | What happens to Outputs made while under the Threshold once the entity crosses it? May existing films stay published? | A launch film outlives the quarter it was made in. | Neuphonic |
 | U3 | If CAI offers narration to customers (CAI Reels, a hosted API, an MCP tool), whose threshold applies: CAI's, the customer's, or both? | A customer over US$1M could put CAI's service outside the licence. | Neuphonic, counsel |
-| U4 | May CAI redistribute or re-host the gated weights to third parties, or must every end user pass the Hugging Face gate? | Decides the shape of task 06 (npm, CLI, MCP). | Neuphonic |
+| U4 | May CAI redistribute or re-host the gated weights to third parties, or must every end user pass the Hugging Face gate? | Decides the shape of task 06 (npm, CLI, MCP). The demo page already does it, by the founder's decision (section 3). | Neuphonic: asked for by the founder, open |
 | U5 | Does the CC BY-SA 4.0 transcript of a FLEURS voice attach any ShareAlike duty to a product that bundles it, or to audio spoken in that voice? | Affects the French stock voices. Avoided entirely by cloning CAI's own voice. | counsel |
 | U6 | Does NVIDIA's OpenMDW 1.1 (used to clean some recordings) add terms to the `.mtv` files? | Provenance of `arthur`, `louis`, `elise`, `nora`. | counsel |
 | U7 | "BloodTTS" uses the name of Anomaly's language. Blood's MIT licence grants no trademark right, and neither repository states a trademark policy. | Naming a public product. | Anomaly |

@@ -59,14 +59,20 @@ const call = (name, ...args) => {
   return r;
 };
 
-/** The model file from this browser's cache, or from `url` with progress, kept for next time. */
-const fetchModel = async (url, name, onBytes) => {
+/** The model file from this browser's cache, or downloaded with progress and kept for next time. `file` says how many parts
+ *  the server split it into and what the whole must hash to; a server that has it in one piece gives no `file`. */
+const fetchModel = async (url, name, onBytes, file) => {
   const cache = await caches.open('bloodtts-model-1').catch(() => null), hit = await cache?.match(url);
-  if (hit) { const b = new Uint8Array(await hit.arrayBuffer()); onBytes(b.length); return b; }
-  const res = await fetch(url); if (!res.ok) throw new Error(`couldn't download ${name} (${res.status})`);
-  const parts = []; for (const r = res.body.getReader(); ;) { const {done, value} = await r.read(); if (done) break; parts.push(value); onBytes(value.length); }
-  const blob = new Blob(parts); await cache?.put(url, new Response(blob)).catch(() => {});
-  return new Uint8Array(await blob.arrayBuffer());
+  if (hit && !(file && +hit.headers.get('content-length') !== file.bytes)) { const b = new Uint8Array(await hit.arrayBuffer()); onBytes(b.length); return b; }
+  const parts = [];
+  for (const from of file ? Array.from({length: file.parts}, (_, i) => `${url}.part${i}`) : [url]) {
+    const res = await fetch(from, cache ? {cache: 'no-store'} : {}); if (!res.ok) throw new Error(`couldn't download ${name} (${res.status})`); // ours is the copy that stays
+    for (const r = res.body.getReader(); ;) { const {done, value} = await r.read(); if (done) break; parts.push(value); onBytes(value.length); }
+  }
+  const blob = new Blob(parts), bytes = new Uint8Array(await blob.arrayBuffer());
+  if (file && [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('') !== file.sha256) throw new Error(`${name} arrived damaged`);
+  await cache?.put(url, new Response(blob, {headers: {'content-length': blob.size}})).catch(() => {});
+  return bytes;
 };
 const write = (path, bytes) => { E.FS.mkdirTree(path.slice(0, path.lastIndexOf('/'))); E.FS.writeFile(path, bytes); };
 
@@ -78,7 +84,7 @@ const load = async ({files, modelUrl, flag}) => {
   await Promise.all(list.data.map(async (f) => write(`/data/${f}`, new Uint8Array(await (await fetch(`data/${f}`)).arrayBuffer()))));
   voices = list.voices;
   let got = 0; const tick = (n) => { got += n; postMessage({type: 'progress', got}); };
-  for (const [part, name] of Object.entries(FILES)) write(`/model/${name}`, files?.[part] ? new Uint8Array(await files[part].arrayBuffer()) : await fetchModel(modelUrl + name, name, tick));
+  for (const [part, name] of Object.entries(FILES)) write(`/model/${name}`, files?.[part] ? new Uint8Array(await files[part].arrayBuffer()) : await fetchModel(modelUrl + name, name, tick, list.files?.[name]));
   postMessage({type: 'opening'});
   model = call('bloodtts_open', `/model/${FILES.backbone}`, `/model/${FILES.decoder}`, '/data', threads);
   Object.values(FILES).forEach((name) => E.FS.unlink(`/model/${name}`)); // it is in the engine's memory now

@@ -18,7 +18,7 @@ node scripts/serve-web.mjs --models ~/neutts-models # http://localhost:4488, wit
 | `engine.wasm`, `engine.js` | Neuphonic's engine and our C adapter, compiled with Emscripten | 6.0 MB |
 | `worker.js` | runs both off the main thread and copies between their two memories | 9 KB |
 | voices | Arthur (VCTK) and Camille (FLEURS), CC BY 4.0 | 0.14 MB |
-| the model | **not included** | 78.5 MB |
+| the model | Neuphonic's backbone and decoder, in parts, never in this repository | 78.5 MB |
 
 It needs WebAssembly SIMD and threads, so the server must send the two isolation headers in [`_headers`](../web/page/_headers). Relaxed SIMD stays off, because not every current browser has it.
 
@@ -48,25 +48,27 @@ words lighting up in place (quotation marks, a dash, "Dr." and "$12.50" included
 text, speaking again after an error, a 500-pixel-wide window, and that no request leaves the page's own address. The console
 stayed clean under the security headers in [`_headers`](../web/page/_headers). Not checked: Safari, Firefox, a real phone.
 
-On the live address (30 December 2026): all 18 files match the build byte for byte, the page is isolated, the engine starts its threads and opens the files it is given, a wrong file brings the picker back, and nothing goes to another site. Speech itself was tested on a local copy with the same files and headers, not on the live address.
+On the live address (30 December 2026, Chromium at phone width on the same laptop, with real clicks): the voice loaded in 8.4 s, spoke in English and French at a real-time factor of 0.40 and 0.30, the words lit up, the audio saved, a second visit was ready in 1.0 s without downloading the model again, and nothing went to another site. On a local copy, a part with one wrong byte was refused and not kept.
 
 ### Live
 
 **<https://blood-tts.canadian-ai.ca>**, on Cloudflare since 30 December 2026. It serves files and runs no code of ours on a server. To publish a change:
 
 ```sh
-scripts/build-web.sh && cd web && wrangler deploy    # settings are in web/wrangler.jsonc
+scripts/build-web.sh --models ~/neutts-models && cd web && wrangler deploy    # settings are in web/wrangler.jsonc
 ```
 
 - **Cost.** Cloudflare serves static files free, without a limit, and doesn't charge for bandwidth ([its pricing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)). Speech runs on the visitor's processor, so more visitors cost nothing more. Adding a server script that runs on every request, or turning on Workers Caching, would end that.
 - **Counting visits.** Cloudflare counts them at its edge: in the dashboard, open `canadian-ai.ca`, then Analytics, and filter by host `blood-tts.canadian-ai.ca`. It keeps 31 days. The count includes bots, so treat it as an upper limit. The page has no analytics script, no cookies and no usage events, by the founder's choice: we don't collect what people type or make.
 
-### The model is not on it
+### The model
 
-Whether CAI may pass Neuphonic's gated weights on to visitors is question U4 in the [licensing audit](01-licensing-audit.md), and it is open. There are two builds, and the first is the live one:
+Since 30 December 2026 the page serves Neuphonic's two files itself, by the founder's decision. Section 4 of the licence allows passing on copies with the licence. Neuphonic's Hugging Face page also asks each person to accept the terms, and whether we may skip that step is question U4 in the [licensing audit](01-licensing-audit.md): the founder is writing to ask, and **there is no answer yet**.
 
-- **`build-web.sh`** asks the visitor for the two files, which they download from Neuphonic after accepting the terms. It passes no weights on. It does pass on the compiled engine, so it carries Neuphonic's licence and notices in `licences.txt`.
-- **`build-web.sh --model-url <address>`** downloads the model for them. Use it only once U4 is answered yes.
+- `build-web.sh --models <folder>` checks the weights against Neuphonic's `SHA256SUMS`, then splits them into parts of 24 MiB, because a free static file on Cloudflare may be 25 MiB at most. The browser joins the parts and refuses a file whose hash is wrong.
+- The licence and notices sit beside the files, and the page links the licence under the Load button: "Loading it means you accept Neuphonic's licence."
+- The files stay in the visitor's browser, so a second visit downloads nothing.
+- **To take the model down:** run `scripts/build-web.sh` without `--models` and deploy. The page then asks visitors for their own copy, as it did at first.
 
 ## Pipecat
 
