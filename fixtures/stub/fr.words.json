@@ -1,0 +1,142 @@
+{
+  "stub": true,
+  "engine": "none (scripts/make-stub-fixtures.py: tones, rule-based timings)",
+  "language": "fr",
+  "sample_rate": 24000,
+  "seconds": 8.8,
+  "first_audio_ms": null,
+  "total_ms": null,
+  "rtf": null,
+  "cut_short": false,
+  "text": "Chaque industrie a des problèmes qui méritent d'être résolus. Vous connaissez l'industrie. Nous construisons le logiciel.",
+  "words": [
+    {
+      "index": 0,
+      "text": "Chaque",
+      "start_s": 0.12,
+      "end_s": 0.54,
+      "src_begin": 0,
+      "src_end": 6
+    },
+    {
+      "index": 1,
+      "text": "industrie",
+      "start_s": 0.575,
+      "end_s": 1.16,
+      "src_begin": 7,
+      "src_end": 16
+    },
+    {
+      "index": 2,
+      "text": "a",
+      "start_s": 1.195,
+      "end_s": 1.34,
+      "src_begin": 17,
+      "src_end": 18
+    },
+    {
+      "index": 3,
+      "text": "des",
+      "start_s": 1.375,
+      "end_s": 1.63,
+      "src_begin": 19,
+      "src_end": 22
+    },
+    {
+      "index": 4,
+      "text": "problèmes",
+      "start_s": 1.665,
+      "end_s": 2.25,
+      "src_begin": 23,
+      "src_end": 33
+    },
+    {
+      "index": 5,
+      "text": "qui",
+      "start_s": 2.285,
+      "end_s": 2.54,
+      "src_begin": 34,
+      "src_end": 37
+    },
+    {
+      "index": 6,
+      "text": "méritent",
+      "start_s": 2.575,
+      "end_s": 3.105,
+      "src_begin": 38,
+      "src_end": 47
+    },
+    {
+      "index": 7,
+      "text": "d'être",
+      "start_s": 3.14,
+      "end_s": 3.505,
+      "src_begin": 48,
+      "src_end": 55
+    },
+    {
+      "index": 8,
+      "text": "résolus",
+      "start_s": 3.54,
+      "end_s": 4.015,
+      "src_begin": 56,
+      "src_end": 64
+    },
+    {
+      "index": 9,
+      "text": "Vous",
+      "start_s": 4.37,
+      "end_s": 4.68,
+      "src_begin": 66,
+      "src_end": 70
+    },
+    {
+      "index": 10,
+      "text": "connaissez",
+      "start_s": 4.715,
+      "end_s": 5.355,
+      "src_begin": 71,
+      "src_end": 81
+    },
+    {
+      "index": 11,
+      "text": "l'industrie",
+      "start_s": 5.39,
+      "end_s": 6.03,
+      "src_begin": 82,
+      "src_end": 93
+    },
+    {
+      "index": 12,
+      "text": "Nous",
+      "start_s": 6.385,
+      "end_s": 6.695,
+      "src_begin": 95,
+      "src_end": 99
+    },
+    {
+      "index": 13,
+      "text": "construisons",
+      "start_s": 6.73,
+      "end_s": 7.48,
+      "src_begin": 100,
+      "src_end": 112
+    },
+    {
+      "index": 14,
+      "text": "le",
+      "start_s": 7.515,
+      "end_s": 7.715,
+      "src_begin": 113,
+      "src_end": 115
+    },
+    {
+      "index": 15,
+      "text": "logiciel",
+      "start_s": 7.75,
+      "end_s": 8.28,
+      "src_begin": 116,
+      "src_end": 124
+    }
+  ]
+}

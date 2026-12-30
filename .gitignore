@@ -1,0 +1,21 @@
+# Weights, compiled models and voices never go in this repository (docs/01-licensing-audit.md).
+*.gguf
+*.mlmodelc/
+*.mlpackage/
+*.onnx
+*.safetensors
+*.mtv
+models/
+neutts-models/
+
+# Tokens and local settings
+.env
+.env.*
+*.token
+
+# Build and work folders
+build/
+out/
+bloodtts-work/
+*.o
+.DS_Store

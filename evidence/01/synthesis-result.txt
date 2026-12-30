@@ -1,0 +1,7 @@
+status   BLOCKED: no authorised local weights
+date_utc 2026-12-30T13:11:48Z
+why      NeuTTS Mini 1 is gated on Hugging Face (accept the terms with your own account). This run had
+         no --models folder.
+proof    the tool without weights:
+         neutts: model: no backbone at /home/claude/upstream/absent-backbone.gguf
+next     scripts/repro-upstream.sh --models <folder with the two .gguf files>

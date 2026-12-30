@@ -1,0 +1,14 @@
+configure_ms   1912   (0 work if already configured; first run also fetches ICU 78.3's sources)
+compile_ms     165893   (-j 2; first run builds the trimmed ICU, ggml and the runtime; a re-run is incremental)
+build_steps    662
+build_kind     cold (from an empty build folder)
+warnings       17574 lines, 5 distinct
+march_native   17 build rules use -march=native (ggml's GGML_NATIVE default off Apple): this binary is tuned to THIS CPU
+neutts_version neutts 2.1.0
+binary_bytes   11614976  neutts
+binary_sha256  481cee61ce534e7adec76d5f822b4ac8e5c35b2c6afb351b8bd76a7f639e2eca
+library        libneutts.a 906320 bytes
+data_dir       8 files, 14088 KB
+words_probe    built and linked against libneutts
+probe_info     neutts_version=2.1.0 sample_rate=24000 neutts_telemetry_enabled=0
+telemetry_url_string_in_binary  1  (the endpoint text is compiled in either way; neutts_telemetry_enabled above is what decides)

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-12-30",
+  "note": "Each upstream is pinned separately. Change one pin per commit and re-run scripts/repro-upstream.sh.",
+  "blood": {
+    "repo": "https://github.com/anomalyco/blood",
+    "tag": "v0.0.28",
+    "commit": "c3b7430d145ebedb7248e0b92a86780d14c8c211",
+    "tag_date": "2026-12-30T07:17:15+00:00",
+    "licence": "MIT (c) 2026 Anomaly",
+    "role": "Language and toolchain for the BloodTTS bindings (task 02). Not needed to build the upstream C example."
+  },
+  "bloodshot": {
+    "repo": "https://github.com/anomalyco/bloodshot",
+    "tag": "v0.1.1",
+    "commit": "ff7732d4d40683674059ffa9d87e336167136947",
+    "tag_date": "2026-12-25T19:45:24-04:00",
+    "compiler": {
+      "blood_toolchain": "0.0.23",
+      "source": "workspace.blood `toolchain` field and README at the pinned tag"
+    },
+    "licence": "MIT (c) 2026 Anomaly",
+    "role": "Film compiler for task 03. It pins its own Blood compiler (0.0.23), which is NOT the 0.0.28 used for the bindings."
+  },
+  "neutts": {
+    "repo": "https://github.com/neuphonic/neutts",
+    "tag": "v2.1.0",
+    "commit": "dfd1c3c88297c190f69ca6b7f7b3431373a211fa",
+    "commit_date": "2026-12-29T11:39:17+00:00",
+    "runtime_version": "2.1.0",
+    "licence": "NeuTTS Open License v1.1 (last updated 22 December 2026)",
+    "licence_sha256": "see evidence/01/upstream-hashes.txt",
+    "build_deps": {
+      "ggml": {
+        "repo": "https://github.com/ggml-org/ggml",
+        "commit": "d9fe7bff3d2bf4d077e25c654486d02c321734aa",
+        "tarball_sha256": "e75d2393c50ff10cdce96a0843d05b1ff85cde19376f0cd1a96c4bcf0545aab6",
+        "licence": "MIT"
+      },
+      "icu": {
+        "version": "78.3",
+        "src_sha256": "3a2e7a47604ba702f345878308e6fefeca612ee895cf4a5f222e7955fabfe0c0",
+        "data_sha256": "9d8b3899096aeb83e4e21ef8a40fec9e03b28db18c48452efac882ce25a91e27",
+        "licence": "Unicode License v3"
+      },
+      "openjtalk": {
+        "used": false,
+        "why": "Japanese is out of scope; built with -DNEUTTS_JAPANESE=OFF"
+      }
+    }
+  },
+  "models": {
+    "name": "NeuTTS Mini 1",
+    "repo": "https://huggingface.co/neuphonic/neutts-mini-1",
+    "revision": "0d00c58515ae2063ef41a9781a64005a0bab6ed0",
+    "revision_source": "RELEASE in runtime/scripts/get_models.sh at the pinned neutts commit",
+    "gated": true,
+    "files_needed": [
+      "neutts-backbone-q8_0.gguf",
+      "neutts-decoder-q8_0.gguf"
+    ],
+    "files_optional": [
+      "neutts-voice-encoder-q8_0.gguf (50 MB, only to clone a new voice; Apache 2.0 as a whole)"
+    ],
+    "sha256": {
+      "status": "MISSING",
+      "why": "The repo is gated behind accepted terms and huggingface.co was not reachable from the machine that ran task 01. No weights were downloaded.",
+      "how_to_fill": "On a machine with authorised weights run scripts/pin-model-checksums.sh <models-folder>. It copies hashes only, never files."
+    }
+  },
+  "voices": {
+    "source": "neutts/voices/ in the pinned neutts commit (in git, not gated)",
+    "sha256": {
+      "arthur.mtv": "695b56bd17746bbe4a361a767b16325086f1c80012b412a7e71ca403f6152b65",
+      "amelia.mtv": "70269ae8443989c559e65ff56c9d2e30bc9dd5f64bd411f4cc375f782011a48e",
+      "nora.mtv": "1e4c43d6a50ba9e9f0c074ce9383d772e352a80f75b6c2a681a1a3d8073fb361",
+      "camille.mtv": "40803ece455a4b124c60212cee381cecb121b52a790bd5ebd4b898ee49b962a0",
+      "louis.mtv": "695f293111e0cb258c0b1f9384f84c8825c9d9c255ea140c8da04462710a25bf",
+      "elise.mtv": "20858b7ca7064ee1c8b44224b1f1870ec3fa6598b41e95635b438256ccd3c3c4",
+      "voices.json": "48f770a796dad643db58cdfca0c63c14832e18c2eea629d8372e19a0b6e529c4"
+    },
+    "defaults": {
+      "en": "arthur",
+      "fr": "camille"
+    }
+  }
+}
