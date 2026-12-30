@@ -41,17 +41,18 @@ from a reference.
 
 | Reference | Our version |
 | --- | --- |
-| Clay mascot cold open | A character from the flat cast in `canadian-ai-motion/open-launch-videos/packages/cai-brand/flat-cast.tsx`: sproute, atlas, pip, maple, skye, gizmo, poppy. Gizmo speaks the first line. An ElevenLabs voice narrates (the founder's choice), and the film stops twice for BloodTTS's own voice, labelled on screen. |
+| Clay mascot cold open | A character from the flat cast in `canadian-ai-motion/open-launch-videos/packages/cai-brand/flat-cast.tsx`: sproute, atlas, pip, maple, skye, gizmo, poppy. Gizmo speaks the first line. An ElevenLabs voice narrates (the founder's choice), and the film stops three times for BloodTTS's own voice, labelled on screen. |
 | Red, pink, black | CAI tokens: void `#161717`, pearl `#eff0f0`, emerald `#0f7b4e`. Cards alternate pearl and void; emerald is an accent only, never text and never a full card. |
 | Condensed serif + mono | Playfair Display and IBM Plex Mono, both open licence. Do not copy the reference's typefaces. |
 | Benchmark cards | Only measured BloodTTS numbers, each with its machine and method line ([04-benchmarks.md](04-benchmarks.md)). |
-| 3D | Three shots made with Baku (Blender, scripted, rendered on the laptop): a laptop that opens and lights a play mark, the model as 79 blocks of a megabyte each, and BloodTTS's own clip as a row of ceramic bars that rise with the voice. |
+| 3D | Four shots made with Baku (Blender, scripted, rendered on the laptop): a laptop that opens and lights a play mark, the name in red rising out of a dark pool, the model as 79 blocks of a megabyte each, and BloodTTS's own clip as a row of ceramic bars that rise with the voice. |
 | Code card | The one `bloodtts render` command and three lines of the words file. |
 | Integration puns | Left out: none of them has been tried by a user yet. |
 | End card | The BloodTTS name, the repo, the command, and credits: who narrates, whose model speaks, and Canadian AI as the maker, with its small mark and the line that it is not associated with the government. |
 | Music | An instrumental from CAI's own beat library: `scripts/music/beats.mjs find`, then `cut`. Never a track with vocals. |
 | Captions | Monospace, at the bottom, word by word. On BloodTTS's own clips, from its own word times. |
-| Second language | None. The founder wants the launch film in English only; that BloodTTS also speaks French is one line of text on the "It's early" card. |
+| Second language | Narration is English only (the founder's choice). One labelled BloodTTS clip speaks French, right after the English one, to show that it does both. |
+| The name "in blood" | Right after the name card, the name again as red letters standing in a dark, rippling pool: the founder asked for this look, after another launch clip. Our own scene and an open-licence typeface (Instrument Serif); nothing is taken from that clip. It is the only card that leaves the emerald, pearl and void palette. |
 | Comparisons | Two cards the founder asked for: BloodTTS against Kokoro on the same laptop, and what a year of an ElevenLabs plan costs at three amounts of narration. Both footnotes say that sound isn't compared. |
 
 ## How to build it
@@ -67,7 +68,7 @@ Use the motion repo's own process, not a new one:
 
 ## What was built
 
-`canadian-ai-motion`, `open-launch-videos/videos/86-bloodtts/`: 22 cards, 88 s, 1920x1080, in English. Public release needs the
+`canadian-ai-motion`, `open-launch-videos/videos/86-bloodtts/`: 24 cards, 96 s, 1920x1080, narrated in English with one French clip. Public release needs the
 founder's sign-off, and the repository address on the end card needs the repository to be public first.
 
 The savings card names ElevenLabs. Its terms ask for written permission to use the name, so get that or switch the card to a
