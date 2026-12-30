@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
 # build-web.sh - build the page that runs BloodTTS in the visitor's own browser, in dist/web/.
 #
-#   scripts/build-web.sh [--work <folder>] [--model-url <url ending in />]
+#   scripts/build-web.sh [--work <folder>] [--models <folder with the weights>]
 #
 # bloodtts.wasm is the same Blood sources as the program, minus the command line, with web/blood/ as the way in. The
 # engine beside it comes from scripts/build-wasm.sh. Needs Blood 0.0.28 and an LLVM that targets WebAssembly: emsdk's in
 # the work folder, or LLVM=<folder>.
 #
-# No weights are copied. Without --model-url the page asks each visitor to choose the two files they downloaded from
-# Neuphonic. With it, the page downloads them from that address (docs/09-browser.md says what to settle first).
+# Without --models no weights are copied, and the page asks each visitor to choose the two files they downloaded from
+# Neuphonic. With it, the page serves them itself, in parts under Cloudflare's 25 MiB limit for a free static file; the
+# browser joins them and checks the whole against Neuphonic's SHA256SUMS. This is the live build (docs/09-browser.md).
 # Try it with: node scripts/serve-web.mjs [--models <folder>]
 set -euo pipefail
-HERE="$(cd "$(dirname "$0")/.." && pwd)"; PKG="$HERE/dist/web-package"; WORK="$HERE/../bloodtts-work"; MODEL=null
+HERE="$(cd "$(dirname "$0")/.." && pwd)"; PKG="$HERE/dist/web-package"; WORK="$HERE/../bloodtts-work"; MODELS=''
 while (($#)); do
     case "$1" in
         --work) WORK="$2"; shift 2 ;;
-        --model-url) MODEL="\"$2\""; shift 2 ;;
+        --models) MODELS="$(cd "$2" && pwd)"; shift 2 ;;
         *) echo "build-web.sh: unknown option: $1" >&2; exit 1 ;;
     esac
 done
@@ -33,9 +34,20 @@ cp -r "$HERE/web/page/." "$WEB/"; cp "$WORK/wasm/engine.js" "$WORK/wasm/engine.w
 UP="$WORK/neutts"; VOICES=(arthur camille)   # VCTK and FLEURS, both CC BY 4.0
 for v in "${VOICES[@]}"; do cp "$UP/neutts/voices/$v.mtv" "$WEB/voices/"; done
 for d in base english french; do mkdir -p "$WEB/data/$d"; cp "$WORK/wasm/neutts-data/$d/"* "$WEB/data/$d/"; done
-jq --argjson model "$MODEL" --args '{model: $model, data: ["base/acronyms.txt", "english/acronyms.txt", "french/acronyms.txt"],
+MODEL=null FILES='{}'
+if [[ -n "$MODELS" ]]; then
+    (cd "$MODELS" && grep '\.gguf$' SHA256SUMS | sha256sum --check --quiet) || { echo "build-web.sh: the weights don't match SHA256SUMS" >&2; exit 1; }
+    ID="$(sha256sum < "$MODELS/SHA256SUMS" | cut -c1-8)"; MODEL="\"model/$ID/\""; mkdir -p "$WEB/model/$ID"   # a new model gets a new address
+    for f in neutts-backbone-q8_0.gguf neutts-decoder-q8_0.gguf; do
+        split --bytes=24M --numeric-suffixes --suffix-length=1 "$MODELS/$f" "$WEB/model/$ID/$f.part"
+        FILES="$(jq -c --arg f "$f" --arg sha "$(sha256sum < "$MODELS/$f" | cut -d' ' -f1)" --argjson bytes "$(stat -c %s "$MODELS/$f")" --argjson parts "$(ls "$WEB/model/$ID/$f".part* | wc -l)" '.[$f] = {bytes: $bytes, parts: $parts, sha256: $sha}' <<< "$FILES")"
+    done
+    cp "$UP/LICENSE" "$WEB/model/$ID/LICENSE.txt"; cp "$UP/THIRD_PARTY_NOTICES.md" "$WEB/model/$ID/THIRD_PARTY_NOTICES.txt"   # section 4: the licence and notices go with every copy
+fi
+cp "$UP/LICENSE" "$WEB/neutts-licence.txt"
+jq --argjson model "$MODEL" --argjson files "$FILES" --args '{model: $model, files: $files, data: ["base/acronyms.txt", "english/acronyms.txt", "french/acronyms.txt"],
     voices: (with_entries(select(.key as $k | $ARGS.positional | index($k))) | map_values({language, transcript}))}' "${VOICES[@]}" < "$UP/neutts/voices/voices.json" > "$WEB/assets.json"
 { cat "$HERE/NOTICE.md"; for f in "$HERE/LICENSE" "$UP/LICENSE" "$UP/THIRD_PARTY_NOTICES.md" "$UP/runtime/THIRD_PARTY_NOTICES.md" "$UP"/runtime/licenses/* "$UP/neutts/voices/VOICES.md"; do
     [[ -f "$f" ]] && printf '\n\n======== %s\n\n' "$(basename "$f")" && cat "$f"; done; } > "$WEB/licences.txt"
 (cd "$WEB" && find . -type f -printf '%s %P\n' | sort -rn | head -8; du -sh . | cut -f1)
-if find "$WEB" -name '*.gguf' | grep -q .; then echo "build-web.sh: weights in $WEB" >&2; exit 1; fi
+if find "$WEB" -name '*.gguf' | grep -q .; then echo "build-web.sh: whole weights in $WEB" >&2; exit 1; fi
