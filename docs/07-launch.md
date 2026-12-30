@@ -23,11 +23,14 @@ Yes, each measured on one laptop (AMD Ryzen 7 4800H, 4 threads, no GPU):
 - the first sound arrives in about 0.1 s once the model is open;
 - the model is 79 MB, and memory peaks around 220 MB;
 - captions stay within 65 ms of the voice, from the engine's own word times, with no aligner;
+- next to Kokoro on ONNX Runtime, on the same laptop and sentences, it takes about a quarter of the processor time and
+  starts speaking in 0.06 s where Kokoro takes 1.7 s ([how](09-browser.md#beside-kokoro)): say "costs less to run", never
+  "sounds better", and say that Kokoro has no limit on commercial use;
 - one command makes the audio, the word times and the subtitles; it runs offline; telemetry is compiled out; our code
   is MIT.
 
-Not yet: that it sounds good (nobody has listened with a critical ear), that it beats Kokoro or Pocket TTS (never
-run), that it works anywhere but that laptop (say "limited environment testing" and name no platform), or that
+Not yet: that it sounds good (nobody has listened with a critical ear), that it beats Pocket TTS (never run), that it
+works anywhere but that laptop (say "limited environment testing" and name no platform), or that
 anyone outside has used it.
 
 Never: that BloodTTS is a speech model (it is NeuTTS Mini 1 inside), or that it is free for any company (Neuphonic's
@@ -51,8 +54,8 @@ it"; licences and credits; CAI Voice.
    it and sees the words light up.
 3. **How it works.** Script, pieces, engine, stitched audio, words with byte ranges, cues. One diagram.
 4. **Numbers.** The table from [04-benchmarks.md](04-benchmarks.md), against upstream's C on the same inputs, with the
-   script and raw results linked. BloodTTS adds nothing measurable at 4 or 8 threads. Kokoro and Pocket TTS were not
-   run, and the post says so.
+   script and raw results linked. BloodTTS adds nothing measurable at 4 or 8 threads. The Kokoro table, with what it
+   doesn't show: which one sounds better. Pocket TTS was not run, and the post says so.
 5. **When to use something else.** Voice cloning, languages beyond the nine, companies over the licence's
    revenue limit, anything needing a guarantee: it is early and built on a pre-alpha language.
 6. **Credits.** Neuphonic (model, licence), Anomaly (Blood, Bloodshot), the voice datasets.

@@ -54,7 +54,7 @@ const boot = () => {
     if (d.type === 'problem') { say(d.what, true); if (d.fatal) { say(`${d.what}. ${t.lost}`, true); set('cold'); } else set('ready'); }
   };
 };
-const fillVoices = () => { const v = $('voice'); v.replaceChildren(...Object.entries(voices).filter(([, x]) => x.language === lang).map(([k]) => new Option(k[0].toUpperCase() + k.slice(1), k))); };
+const fillVoices = () => { const v = $('voice'); v.replaceChildren(...Object.entries(voices).filter(([, x]) => x.language === lang).map(([k]) => new Option(k[0].toUpperCase() + k.slice(1), k))); v.hidden = v.options.length < 2; };
 const start = () => { boot(); set('loading'); worker.postMessage({type: 'load', modelUrl: assets.model, files: chosen, flag}); };
 go.onclick = () => {
   if (state === 'cold') return start();

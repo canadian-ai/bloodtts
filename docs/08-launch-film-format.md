@@ -45,6 +45,7 @@ from a reference.
 | Red, pink, black | CAI tokens: void `#161717`, pearl `#eff0f0`, emerald `#0f7b4e`. Cards alternate pearl and void; emerald is an accent only, never text and never a full card. |
 | Condensed serif + mono | Playfair Display and IBM Plex Mono, both open licence. Do not copy the reference's typefaces. |
 | Benchmark cards | Only measured BloodTTS numbers, each with its machine and method line ([04-benchmarks.md](04-benchmarks.md)). |
+| 3D | Three shots made with Baku (Blender, scripted, rendered on the laptop): a laptop that opens and lights a play mark, the model as 79 blocks of a megabyte each, and BloodTTS's own clip as a row of ceramic bars that rise with the voice. |
 | Code card | The one `bloodtts render` command and three lines of the words file. |
 | Integration puns | Left out: none of them has been tried by a user yet. |
 | End card | The BloodTTS name, the repo, the command, and credits: who narrates, whose model speaks, and Canadian AI as the maker, with its small mark and the line that it is not associated with the government. |
@@ -67,3 +68,6 @@ Use the motion repo's own process, not a new one:
 
 `canadian-ai-motion`, `open-launch-videos/videos/86-bloodtts/`: 21 cards, 80 s, 1920x1080. Public release needs the
 founder's sign-off, and the repository address on the end card needs the repository to be public first.
+
+The film doesn't mention the browser page or the Kokoro comparison ([09-browser.md](09-browser.md)): the page isn't live, and a
+comparison needs more room than a card. Once the page is live, its address is a better last line than the build command.

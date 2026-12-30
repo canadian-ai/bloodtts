@@ -24,9 +24,20 @@ It needs WebAssembly SIMD and threads, so the server must send the two isolation
 
 ### Speed
 
-@@WASM@@
+Same laptop, 4 threads, the same three short sentences as [the Kokoro comparison](#beside-kokoro). Real-time factor is the time taken
+for a second of speech, so lower is faster:
 
-The first build took more than twice as long as the speech it made. About 90% of the time was in `fmaf`: WebAssembly SIMD has no fused multiply-add, so upstream's portable kernel called a slow software version for every number. Upstream also has an AVX2 kernel, and Emscripten can compile that to WebAssembly SIMD. `build-wasm.sh` does so, with the source unchanged, and defines a fused multiply-add as a multiply and an add. The kernel checks itself bit for bit against the portable path when it starts, and both now round the same way.
+| | English | French |
+| --- | --- | --- |
+| BloodTTS, native | 0.169 | 0.140 |
+| **BloodTTS, in Chrome 146** | **0.311** | **0.293** |
+| Kokoro, native, ONNX Runtime | 0.651 | 0.526 |
+
+So the page runs at about half the speed of the program, and still about twice as fast as Kokoro does outside a browser. The page opens
+the model in 1.9 s once it has the files, and holds about 380 MB. With fewer threads (in Node 20): 0.50 on two, 0.76 on one, so an
+older laptop should still keep up. [Raw numbers](../benchmarks/results/real/browser/). The adapter's 115 checks also pass in WebAssembly.
+
+The first build took more than twice as long as the speech it made (2.1 on four threads). About 90% of the time was in `fmaf`: WebAssembly SIMD has no fused multiply-add, so upstream's portable kernel called a slow software version for every number. Upstream also has an AVX2 kernel, and Emscripten can compile that to WebAssembly SIMD. `build-wasm.sh` does so, with the source unchanged, and defines a fused multiply-add as a multiply and an add. The kernel checks itself bit for bit against the portable path when it starts, and both now round the same way.
 
 The rounding does differ from the native engine's, so the browser's audio is not byte for byte the program's.
 
@@ -55,7 +66,14 @@ Anything sent while it is speaking stops it, an empty line included. That is wha
 
 Pipecat's own local voices include Kokoro, which runs natively on ONNX Runtime. Same three sentences, same laptop, one request at a time ([`benchmarks/compare_kokoro.py`](../benchmarks/compare_kokoro.py), raw rows in [`benchmarks/results/real/kokoro/`](../benchmarks/results/real/kokoro/)):
 
-@@KOKORO@@
+| Language | Threads | Engine | First audio p50 / p95 | Real-time factor p50 / p95 | Opens in | Peak memory |
+| --- | --- | --- | --- | --- | --- | --- |
+| English | 4 | BloodTTS | 63 / 99 ms | 0.169 / 0.277 | 0.54 s | 221 MB |
+| English | 4 | Kokoro, ONNX Runtime | 1650 / 2481 ms | 0.651 / 0.681 | 4.85 s | 638 MB |
+| English | 4 | Kokoro int8, ONNX Runtime | 1784 / 2811 ms | 0.703 / 0.752 | 1.89 s | 382 MB |
+| French | 4 | BloodTTS | 73 / 95 ms | 0.14 / 0.154 | 0.29 s | 219 MB |
+| French | 4 | Kokoro, ONNX Runtime | 1779 / 2382 ms | 0.526 / 0.559 | 2.33 s | 639 MB |
+| French | 4 | Kokoro int8, ONNX Runtime | 1857 / 2535 ms | 0.56 / 0.577 | 1.24 s | 398 MB |
 
 How to read it:
 

@@ -37,6 +37,9 @@ dist/bloodtts render --script examples/script.fr.txt --lang fr --out-dir out/fr
 Each writes a `.wav`, a `.words.json`, a `.srt` and caption source for a
 [Bloodshot](https://github.com/anomalyco/bloodshot) film. `bloodtts --help` lists the rest.
 
+It also runs [in a web page](docs/09-browser.md), on the visitor's own processor, and as the voice of a
+[Pipecat](integrations/pipecat/) agent.
+
 - **Say it differently from how it's written:** `{shown|spoken}` in a script. `Canadian {AI|é aï}` is captioned
   "Canadian AI" and pronounced the way you spell it on the right.
 - **Leave `--threads` alone.** The engine uses 4. Using every logical thread made speech about 40 times slower.

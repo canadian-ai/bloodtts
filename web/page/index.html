@@ -38,7 +38,7 @@ button[disabled] { cursor: default; opacity: .5; }
 #note { font: 400 14px/1.6 var(--mono); color: var(--soft); min-height: 3.2em; } #note.bad { color: #a3271c; }
 #files:empty, [hidden] { display: none !important; } #files a { color: var(--void); min-height: 44px; display: inline-flex; align-items: center; }
 #own { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 20px; max-width: 68ch; } #own a, footer a { color: var(--emerald); } .file { display: inline-flex; align-items: center; } .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .file:focus-within { outline: 3px solid var(--emerald); outline-offset: 3px; }
-footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line); padding-top: 16px; } footer p { max-width: 86ch; }
+footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line); padding-top: 16px; } footer p { max-width: 86ch; } footer a { min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 640px) { .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #voice { flex: 1; } #wave { height: 64px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>

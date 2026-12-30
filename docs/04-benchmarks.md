@@ -68,6 +68,24 @@ row, 2026-12-30. "C" is upstream's own API called directly, with the same text, 
   does not ([`threads-over-cores.jsonl`](../benchmarks/results/real/threads-over-cores.jsonl), 3 passes per row).
 - **The build is tuned to this processor** (`-march=native`), so these numbers and this binary belong to this laptop.
 
+### Beside Kokoro
+
+Kokoro 1.0 on ONNX Runtime, 4 threads, the same three short sentences each. First audio is when a caller could start
+hearing it ([method and raw rows](../benchmarks/results/real/kokoro/)):
+
+| Language | Engine | First audio p50 | Real-time factor p50 | Peak memory |
+| --- | --- | --- | --- | --- |
+| English | BloodTTS | 63 ms | 0.169 | 221 MB |
+| English | Kokoro | 1,650 ms | 0.651 | 638 MB |
+| English | Kokoro, 8-bit | 1,784 ms | 0.703 | 382 MB |
+| French | BloodTTS | 73 ms | 0.140 | 219 MB |
+| French | Kokoro | 1,779 ms | 0.526 | 639 MB |
+| French | Kokoro, 8-bit | 1,857 ms | 0.560 | 398 MB |
+
+Short sentences cost BloodTTS more per second than the text above, because each call has a fixed start-up cost. They
+are different models: this is what they cost to run, not how they sound. Kokoro is Apache 2.0, with no limit on commercial
+use. In a web page, BloodTTS itself runs at 0.31 and 0.29. [More on both](09-browser.md).
+
 ### Caption sync
 
 After every pause of 0.15 s or more, `scripts/check-sync.py` compares the moment the voice starts again with the
@@ -93,9 +111,8 @@ first: French read the letters by their French names, so the script now spells i
 - **Nobody has listened.** The agent that ran this cannot hear. The transcripts above are a machine's
   opinion of the words, not of the voice: accent, rhythm and whether Montréal sounds right to a Quebecer need a
   person. The model has one French tag and no Canadian French voice.
-- **Kokoro and Pocket TTS were not run.** Neither has a backend here. The brief asked for them, so this is a gap, not
-  a result: nothing on this page says BloodTTS is faster or better than either. To add one, write the backend
-  ([design.md](design.md)) or time its own command on the same two texts and add rows to `raw.jsonl`.
+- **Pocket TTS was not run.** The brief asked for it, so this is a gap, not a result.
+- **How BloodTTS sounds next to Kokoro.** Its cost is measured below; its sound is for a person to compare.
 - **One machine.** No Mac, no older processor, no GPU.
 
 ## Results with the stand-in engine
