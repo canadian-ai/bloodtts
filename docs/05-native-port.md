@@ -1,15 +1,13 @@
 # 05 · Profile and port one bottleneck
 
-Task `m17fkm2qfmx5y6daxc1fg513m18n2h83`.
-
 ## Status: not needed
 
-The brief says to begin only after task 04 identifies a worthwhile bottleneck. It did not find one: on the laptop,
+A port only makes sense if the benchmarks find a worthwhile bottleneck. They did not: on the laptop,
 Neuphonic's library makes speech about nine times faster than real time and BloodTTS adds nothing measurable on top
 ([04-benchmarks.md](04-benchmarks.md)). The bar was twice as fast. Porting a stage would save about a second on a
-one-minute film and would end "built unmodified". No code was written for this task.
+one-minute film and would end "built unmodified". No code was written.
 
-Reopen it if a slower machine that matters misses the bar. The notes below are for that day.
+Look again if a slower machine that matters misses the bar. The notes below are for that day.
 
 ## What is known
 
@@ -24,7 +22,7 @@ Reopen it if a slower machine that matters misses the bar. The notes below are f
 
 1. Build upstream with `-DCMAKE_BUILD_TYPE=RelWithDebInfo` and `-DGGML_NATIVE=OFF`, and profile `bench_c` with
    `perf record` (Linux) or Instruments (macOS) on both example scripts.
-2. Pick the single largest stage. If it is upstream code, read the audit first: a changed or ported file needs a
+2. Pick the single largest stage. If it is upstream code, read the [licensing notes](01-licensing-audit.md) first: a changed or ported file needs a
    prominent change notice, becomes a Derivative Work under the NeuTTS Open License, and ends "built unmodified".
 3. Write one Blood implementation of that stage behind a build switch, with the upstream path as the fallback.
 4. Test parity: identical word timings, sample-level difference within a stated bound, same memory or less.

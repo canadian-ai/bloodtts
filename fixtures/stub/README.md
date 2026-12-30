@@ -1,7 +1,7 @@
 # Stub fixtures
 
 **These are not speech and no model made them.** They stand in for real narration until authorised NeuTTS
-Mini 1 weights are on the machine, so the bindings (task 02) and the captioned film (task 03) can be built
+Mini 1 weights are on the machine, so the bindings and the captioned film can be built
 and tested against the right data shape.
 
 | File | What it is |

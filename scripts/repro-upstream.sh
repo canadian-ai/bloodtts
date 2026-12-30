@@ -72,7 +72,7 @@ git -C "$SRC" submodule update -q --init --force
 CC_BIN="${CC:-$(command -v clang || command -v cc)}"; CXX_BIN="${CXX:-$(command -v clang++ || command -v c++)}"
 {
     echo "date_utc     $(date -u +%FT%TZ)"
-    echo "kernel       $(uname -srm)"
+    echo "kernel       $(uname -srm | sed -E 's/^(Linux [0-9.]+)[^ ]*/\1/')"
     if [[ -r /etc/os-release ]]; then echo "os           $(. /etc/os-release; echo "$PRETTY_NAME")"; fi
     if [[ "$(uname -s)" == Darwin ]]; then
         echo "os           macOS $(sw_vers -productVersion)"

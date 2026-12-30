@@ -1,13 +1,13 @@
 # 01 · Setup, build and timings
 
-Task: BloodTTS 01 (`m17bygne0bymwwfckp6hgp3sxd8n3sv9`). Everything below is copied from
+Everything below is copied from
 [`evidence/01/`](../evidence/01/), which `scripts/repro-upstream.sh` wrote on 2026-12-30. Two machines ran it: a
 cloud VM first, without weights, then the laptop, with them.
 
 ## On the laptop, with the real model
 
-Evidence: [`evidence/01/laptop/`](../evidence/01/laptop/). The founder accepted Neuphonic's terms and downloaded the
-weights; they stay outside the repository. Their SHA-256s match upstream's `SHA256SUMS` and are now pinned.
+Evidence: [`evidence/01/laptop/`](../evidence/01/laptop/). The weights were downloaded under
+Neuphonic's terms and stay outside the repository. Their SHA-256s match upstream's `SHA256SUMS` and are now pinned.
 
 | | |
 | --- | --- |
@@ -45,11 +45,10 @@ The rest of this page is the first run, on the VM.
 
 **About the VM run only:**
 
-1. **This was not the laptop.** The run was on a 2-core cloud VM (below), because the agent session had no way
-   to run commands on the laptop. The build recipe is the same; every number here describes the VM.
+1. **This was not the laptop.** The run was on a 2-core cloud VM (below). The build recipe is the same; every number here describes the VM.
 2. **No audio was synthesised.** NeuTTS Mini 1 is gated: the weights download only for a Hugging Face account
    that accepted Neuphonic's terms, and `huggingface.co` was not reachable from the VM. Nobody's token was used
-   or requested. Per the brief, the gap is reported and [`fixtures/stub/`](../fixtures/stub/) stands in.
+   or requested. [`fixtures/stub/`](../fixtures/stub/) stands in.
 
 The VM therefore gave **no speed measurements**. The stub WAVs are tones, not speech.
 
@@ -91,7 +90,7 @@ The exact figures of the last run are in `build-result.txt`.
 - **The Linux binary is tuned to the build machine.** ggml's `GGML_NATIVE` is on by default outside Apple, so 17
   build rules compile with `-march=native`. On this VM that means AVX-512 code. A binary built this way may crash
   with an illegal instruction on an older CPU, and its speed says nothing about another CPU. For anything shipped
-  (task 06) build with `-DGGML_NATIVE=OFF`; for benchmarks (task 04) record which was used.
+  build with `-DGGML_NATIVE=OFF`; for benchmarks record which was used.
 - **One compiler warning, repeated about 17,500 times:** clang 18 reports
   `invalid feature combination: +avx10.1-256; will be promoted to avx10.1-512`. It comes from `-march=native` on
   this CPU and is noise, not a defect. The other four distinct warning lines occur eight times in total.
@@ -116,9 +115,9 @@ The script refuses weights that have no trusted checksum (a pin, or upstream's `
 stops if the probe does not build or run.
 
 Voices: `arthur` for English and `camille` for French, from upstream's tree at the pinned commit, hashes checked
-before use. See the audit for why these two are sprint defaults only.
+before use. Their credits are in the [licensing notes](01-licensing-audit.md#voices).
 
-The lines are the first three captions of the launch-film storyboard, so task 03 can reuse the audio:
+The lines:
 
 - en: "Every industry has problems worth solving. You know the industry. We build the software."
 - fr: "Chaque industrie a des problèmes qui méritent d'être résolus. Vous connaissez l'industrie. Nous

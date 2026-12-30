@@ -21,6 +21,6 @@ VCTK Corpus 0.92 (University of Edinburgh, CC BY 4.0), Mozilla Common Voice (CC0
 `stub/neutts_stub.c` is BloodTTS's own stand-in for the engine: it makes tones and contains no Neuphonic code. The
 files in `fixtures/stub/` are tones too. No model made them.
 
-Full audit: [`docs/01-licensing-audit.md`](docs/01-licensing-audit.md).
+Licensing notes: [`docs/01-licensing-audit.md`](docs/01-licensing-audit.md).
 
 Canadian AI Solutions Inc. is a private company and is not associated with the Government of Canada.

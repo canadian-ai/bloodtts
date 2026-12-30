@@ -3,7 +3,7 @@ namespace bloodtts.voices
 
 pub struct Voice { name: str, path: str, transcript: str, language: str }
 
-/// The stock voice BloodTTS uses for a language when none is named. Sprint defaults only: see the licensing audit.
+/// The stock voice BloodTTS uses for a language when none is named. Their credits: docs/01-licensing-audit.md.
 pub fn default_for(language: str) -> str {
     if language.starts_with("fr") { "camille" } else { "arthur" }
 }

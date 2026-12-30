@@ -1,8 +1,13 @@
 # BloodTTS
 
-A script in, narration and captions out, on your own machine.
+**[Try it in your browser: blood-tts.canadian-ai.ca](https://blood-tts.canadian-ai.ca)**
 
-BloodTTS reads a script in English or French and writes the audio, word-level timings and subtitles in one pass.
+[![Type a line. Your own computer reads it out loud.](web/page/og-image.png)](https://blood-tts.canadian-ai.ca)
+
+Type a line in English or French and hear it. The first visit downloads the voice (79 MB), and then your own computer
+does the work: nothing you type is sent anywhere.
+
+There is also a command-line program. It reads a script and writes the audio, word-level timings and subtitles in one pass.
 It is written in [Blood](https://github.com/anomalyco/blood) and speaks with Neuphonic's
 [NeuTTS Mini 1](https://github.com/neuphonic/neutts), linked unmodified.
 
@@ -37,8 +42,7 @@ dist/bloodtts render --script examples/script.fr.txt --lang fr --out-dir out/fr
 Each writes a `.wav`, a `.words.json`, a `.srt` and caption source for a
 [Bloodshot](https://github.com/anomalyco/bloodshot) film. `bloodtts --help` lists the rest.
 
-It also runs [in a web page](https://blood-tts.canadian-ai.ca) ([how](docs/09-browser.md)), on the visitor's own processor, and as the voice of a
-[Pipecat](integrations/pipecat/) agent.
+It is also the voice of a [Pipecat](integrations/pipecat/) agent. How the web page works: [docs/09-browser.md](docs/09-browser.md).
 
 - **Say it differently from how it's written:** `{shown|spoken}` in a script. `Canadian {AI|é aï}` is captioned
   "Canadian AI" and pronounced the way you spell it on the right.

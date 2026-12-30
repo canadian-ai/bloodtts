@@ -59,11 +59,11 @@ scripts/build-web.sh --models ~/neutts-models && cd web && wrangler deploy    # 
 ```
 
 - **Cost.** Cloudflare serves static files free, without a limit, and doesn't charge for bandwidth ([its pricing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)). Speech runs on the visitor's processor, so more visitors cost nothing more. Adding a server script that runs on every request, or turning on Workers Caching, would end that.
-- **Counting visits.** Cloudflare counts them at its edge: in the dashboard, open `canadian-ai.ca`, then Analytics, and filter by host `blood-tts.canadian-ai.ca`. It keeps 31 days. The count includes bots, so treat it as an upper limit. The page has no analytics script, no cookies and no usage events, by the founder's choice: we don't collect what people type or make.
+- **Privacy.** The page has no analytics script, no cookies and no usage events. We don't collect what people type or make. Cloudflare counts requests to the address, as it does for any site it serves.
 
 ### The model
 
-Since 30 December 2026 the page serves Neuphonic's two files itself, by the founder's decision. Section 4 of the licence allows passing on copies with the licence. Neuphonic's Hugging Face page also asks each person to accept the terms, and whether we may skip that step is question U4 in the [licensing audit](01-licensing-audit.md): the founder is writing to ask, and **there is no answer yet**.
+The page serves Neuphonic's two files itself, under section 4 of their licence, which allows passing on copies with the licence. Neuphonic's Hugging Face page also asks each person who downloads there to accept the terms. If you host a copy yourself, read the [licensing notes](01-licensing-audit.md) and ask Neuphonic first.
 
 - `build-web.sh --models <folder>` checks the weights against Neuphonic's `SHA256SUMS`, then splits them into parts of 24 MiB, because a free static file on Cloudflare may be 25 MiB at most. The browser joins the parts and refuses a file whose hash is wrong.
 - The licence and notices sit beside the files, and the page links the licence under the Load button: "Loading it means you accept Neuphonic's licence."
@@ -75,7 +75,9 @@ Since 30 December 2026 the page serves Neuphonic's two files itself, by the foun
 - `favicon.svg` and `favicon.ico` are the Canadian AI mark, unchanged from the company sites; the SVG turns white in dark mode. `apple-touch-icon.png` is the same mark on light grey, because iPhones put see-through icons on black.
 - `og-image.png` (1200 x 630) and `og-video.mp4` (4 s, loops) come from the [OG Image Generator](https://og-image-video.vercel.app). To remake them: preset Split, theme Paper, eyebrow "BloodTTS", site "blood-tts.canadian-ai.ca", title "Type a line. Your own computer reads it out loud.", description "Free text to speech in English and French. It runs in your browser, and nothing you type is sent anywhere."
 - Most apps show the still image in a link preview. Only some play `og:video`.
-- After a rebuild, restart `wrangler dev`: it can list the folder while the build is still writing it, and then answers 404 for the files written last.## Pipecat
+- After a rebuild, restart `wrangler dev`: it can list the folder while the build is still writing it, and then answers 404 for the files written last.
+
+## Pipecat
 
 [`integrations/pipecat/`](../integrations/pipecat/) is a `TTSService` for Pipecat 1.x. Pipecat runs the conversation: turns, transports, resampling, metrics. BloodTTS is the voice inside it.
 

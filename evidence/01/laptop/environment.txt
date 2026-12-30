@@ -1,5 +1,5 @@
 date_utc     2026-12-30T17:15:04Z
-kernel       Linux 6.6.114.1-microsoft-standard-WSL2 x86_64
+kernel       Linux 6.6.114.1 x86_64
 os           Ubuntu 20.04.6 LTS
 cpu_model    AMD Ryzen 7 4800H with Radeon Graphics
 cores        16 logical

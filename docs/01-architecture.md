@@ -1,6 +1,6 @@
 # 01 · NeuTTS architecture: from `runtime/include/neutts.h` to audio
 
-Task: BloodTTS 01 (`m17bygne0bymwwfckp6hgp3sxd8n3sv9`). Read from `neuphonic/neutts` at
+Read from `neuphonic/neutts` at
 `dfd1c3c88297c190f69ca6b7f7b3431373a211fa` (tag `v2.1.0`, runtime `2.1.0`). Paths below are in that tree.
 
 Each statement is marked **[read]** (seen in the source or its README) or **[inferred]** (my reading of
@@ -69,8 +69,8 @@ Rules the bindings must respect, all from the header **[read]**:
 - `synthesize_request` is the core: `gen.generate(prompt, voice, draws)` returns latent frames, then
   `dec.latent_in(...)` and `dec.decode_frames(...)` turn frames into samples. It records `prefill_ms`,
   generation and `decode_ms` separately **[read]**. Those stats exist on the internal `mtts_result`
-  (`mtts_result_stats`, `mtts_result_ttfa_split`) but are **not** exposed through `neutts.h` **[read]**. Task 04
-  must either time from outside or build a bench against the internal header.
+  (`mtts_result_stats`, `mtts_result_ttfa_split`) but are **not** exposed through `neutts.h` **[read]**, so a
+  benchmark must either time from outside or build against the internal header.
 - The engine keeps threads warm between requests (`keep_warm`, `spin_from_now`) **[read]**. First-request and
   steady-state timings will differ; benchmarks must report both.
 
@@ -83,7 +83,7 @@ Per-language folders (`english`, `french`, `german`, `spanish`, `portuguese`, `i
 and Open JTalk; BloodTTS builds with `-DNEUTTS_JAPANESE=OFF`.
 
 `fr` is the only French tag; there is no `fr-CA` variant, where English has `en` and `en-GB` **[read]**. How
-Canadian French numbers, dates and currency read is unknown until it is heard. Task 03 should check it.
+Canadian French numbers, dates and currency read was checked by transcript, not by ear: [04-benchmarks.md](04-benchmarks.md).
 
 ### 4. Model (`src/runtime/models/minitts/`)
 
@@ -107,7 +107,7 @@ Canadian French numbers, dates and currency read is unknown until it is heard. T
 **[read]**. ggml is a submodule at `d9fe7bff…`, unchanged, with Neuphonic's overrides laid on top at build time
 (`cmake/ggml.cmake`); only its CPU backend is compiled **[read]**. On x86 the engine **requires AVX2, FMA and
 F16C** **[read]**. On Apple chips it can also use Core ML models on the Neural Engine; those are separate gated
-files and are out of scope for the sprint's CPU baseline.
+files, and BloodTTS doesn't use them.
 
 ## Files at run time
 
@@ -119,18 +119,18 @@ files and are out of scope for the sprint's CPU baseline.
 | `neutts-data/` | built by CMake | the neutts source | always (`options.data_dir`) |
 | `<voice>.mtv` + transcript | 57–80 KB | `neutts/voices/` in git, or cloned | always |
 
-Sizes are from the model page and the checkout. Model hashes are not pinned yet: see
+Sizes are from the model page and the checkout. Model hashes are pinned in
 [`pins/pins.lock.json`](../pins/pins.lock.json).
 
-## What this means for the next tasks
+## What this means for BloodTTS
 
-1. **Task 02 (Blood bindings).** Bind `neutts.h` as it is: about a dozen functions, three opaque handles, three
+1. **[Bindings](02-bindings.md).** Bind `neutts.h` as it is: about a dozen functions, three opaque handles, three
    callbacks. Keep upstream unmodified and link it, so no "modified file" notices are owed. The data shape is
    fixed by [`probe/words_probe.c`](../probe/words_probe.c) and [`fixtures/stub/`](../fixtures/stub/).
-2. **Task 03 (bilingual film).** Narrate once per language, store WAV + words JSON, and let the film read those.
+2. **[Film](03-bilingual-film.md).** Narrate once per language, store WAV + words JSON, and let the film read those.
    Bloodshot pins Blood `0.0.23` while the bindings target `0.0.28`. Treat the two as separate programs joined by
    files until someone proves one toolchain builds both.
-3. **Task 04 (benchmarks).** Report first-audio and real-time factor per thread count, cold and warm, English and
+3. **[Benchmarks](04-benchmarks.md).** Report first-audio and real-time factor per thread count, cold and warm, English and
    French. The `neutts` tool prints total time, RTF and first audio; finer splits need the internal stats.
-4. **Task 05 (native port).** The plausible hot spots are the backbone's sampling steps and the decoder. Do not
-   pick one before task 04 has numbers.
+4. **[Native port](05-native-port.md).** The plausible hot spots are the backbone's sampling steps and the decoder.
+   The benchmarks found no need to port either.
