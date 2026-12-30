@@ -1,0 +1,268 @@
+/// The `bloodtts` program.
+namespace bloodtts
+
+const USAGE: str = r#"bloodtts: local speech with word timings and captions
+
+  bloodtts speak  --text "..." | --file script.txt   [--lang en|fr] [--out PREFIX]
+  bloodtts render --script script.txt --out-dir DIR   [--lang en|fr]
+  bloodtts bench  --text "..." [--runs N]             time N passes on one open model, one JSON line each
+  bloodtts check                                      open the model and voice, and say what is ready
+  bloodtts info                                       the engine, its limits and its licence, as JSON
+  bloodtts version
+
+speak writes PREFIX.wav, PREFIX.words.json, PREFIX.srt and PREFIX.cues.blood from one pass (default PREFIX:
+speech). render writes the same four as narration.* into DIR. The .cues.blood file is for a Bloodshot film.
+
+  --models DIR      the two model files (or BLOODTTS_MODELS)
+  --data DIR        the engine's data folder (or BLOODTTS_DATA; default: neutts-data in --models, else --models)
+  --voices DIR      a folder of .mtv voices with voices.json (or BLOODTTS_VOICES)
+  --voice NAME|PATH a voice in --voices, or a path to a .mtv file (default: arthur for en, camille for fr)
+  --voice-text "…"  the words of the voice's recording, if voices.json doesn't have them
+  --seed N          the same seed gives the same audio on the same machine (default 1)
+  --threads N       engine threads (default: the engine's choice)
+  --max-chars N     longest piece spoken in one call, in bytes (default 220)
+  --stream          also write 16-bit 24 kHz mono PCM to standard output as it is made
+
+Exit status: 0 done, 1 failed, 2 wrong usage.
+"#
+
+struct Args { command: str, options: Map<str, str>, stream: bool, help: bool }
+
+@derive(Show)
+struct Usage { what: str }
+
+fn parse(argv: Vec<str>) -> Args fails { Usage } {
+    let args = Args { command: "", options: Map.new<str, str>(), stream: false, help: false }
+    let known: Vec<str> = ["runs", "text", "file", "script", "lang", "out", "out-dir", "models", "data", "voices", "voice", "voice-text", "seed", "threads", "max-chars"]
+    let i: u64 = 0
+    while i < argv.len() {
+        let a = argv[i].clone()
+        i = i + 1
+        if a == "--help" || a == "-h" { args.help = true; continue }
+        if a == "--stream" { args.stream = true; continue }
+        if a.starts_with("--") {
+            let key = a[2..a.len()].clone()
+            if !known.contains(key) { fail Usage { what: "unknown option $a" } }
+            if i >= argv.len() { fail Usage { what: "$a needs a value" } }
+            args.options.insert(move key, argv[i].clone())
+            i = i + 1
+            continue
+        }
+        if !args.command.is_empty() { fail Usage { what: "unexpected argument '$a'" } }
+        args.command = a
+    }
+    args
+}
+
+fn option(args: Args, key: str, env: str) -> str needs { std.sys.Env } {
+    if args.options.lookup(key) is .Some(v) { return v }
+    if env.is_empty() { return "" }
+    std.sys.Env.var(env) ?? ""
+}
+
+fn number(args: Args, key: str, fallback: u64) -> u64 fails { Usage } {
+    if args.options.lookup(key) is .Some(v) {
+        return std.num.parse_u64(v) catch { _ => fail Usage { what: "--$key needs a whole number, not '$v'" } }
+    }
+    fallback
+}
+
+fn problem(what: str) -> bloodtts.engine.SpeechError { bloodtts.engine.SpeechError { what: what.clone() } }
+
+/// An open model and voice. `close` them when done.
+struct Session { model: u64, voice: u64, voice_name: str }
+
+fn open(args: Args, language: str) -> Session
+    needs { bloodtts.engine.Backend, std.sys.Fs, std.sys.Env }
+    fails { bloodtts.engine.SpeechError, Usage } {
+    let models = option(args, "models", "BLOODTTS_MODELS")
+    if models.is_empty() {
+        fail problem("no model files: pass --models <folder> or set BLOODTTS_MODELS. The folder needs neutts-backbone-q8_0.gguf and neutts-decoder-q8_0.gguf, which you download yourself after accepting the terms at https://huggingface.co/neuphonic/neutts-mini-1")
+    }
+    for file in ["neutts-backbone-q8_0.gguf", "neutts-decoder-q8_0.gguf"] {
+        let there = std.sys.Fs.exists(std.path.join(models, file)) catch { std.sys.IoError { .. } => false }
+        if !there { fail problem("no $file in $models") }
+    }
+    let data = option(args, "data", "BLOODTTS_DATA")
+    if data.is_empty() {
+        let beside = std.path.join(models, "neutts-data")
+        data = if (std.sys.Fs.exists(beside) catch { std.sys.IoError { .. } => false }) { beside } else { models.clone() }
+    }
+    let threads = number(args, "threads", 0)?
+    let model = bloodtts.engine.Backend.open(
+        std.path.join(models, "neutts-backbone-q8_0.gguf"), std.path.join(models, "neutts-decoder-q8_0.gguf"), data, threads.to_i32())?
+    errdefer bloodtts.engine.Backend.close(model)
+    if !bloodtts.engine.Backend.supports(model, language) { fail problem("this engine doesn't speak '$language'") }
+    let named = option(args, "voice", "")
+    let wanted = if named.is_empty() { bloodtts.voices.default_for(language) } else { named }
+    let v = bloodtts.voices.resolve(option(args, "voices", "BLOODTTS_VOICES"), wanted, option(args, "voice-text", ""), language)?
+    let voice = bloodtts.engine.Backend.voice_open(model, v.path, v.transcript, language)?
+    Session { model, voice, voice_name: v.name }
+}
+
+fn close(s: Session) needs { bloodtts.engine.Backend } {
+    bloodtts.engine.Backend.voice_close(s.voice)
+    bloodtts.engine.Backend.close(s.model)
+}
+
+/// Speaks `text` and writes `<prefix>.wav`, `<prefix>.words.json` and `<prefix>.srt` from the same pass.
+fn speak_to(args: Args, text: str, prefix: str)
+    needs { bloodtts.engine.Backend, std.sys.Fs, std.sys.Env, std.sys.Stdio }
+    fails { bloodtts.engine.SpeechError, Usage, std.sys.IoError } {
+    let language = option(args, "lang", "")
+    if language.is_empty() { language = "en" }
+    let request = bloodtts.streaming.Request {
+        text: text.clone(), language: language.clone(), seed: number(args, "seed", 1)?,
+        max_chunk_bytes: number(args, "max-chars", 220)?, pcm_to_stdout: args.stream,
+    }
+    if request.max_chunk_bytes < 16 { fail Usage { what: "--max-chars must be at least 16" } }
+    let session = open(args, language)?
+    defer close(session)
+    let info = bloodtts.engine.Backend.info()
+    let n = bloodtts.streaming.narrate(session.model, session.voice, request)?
+    if n.cancelled { fail problem("stopped before the end: nothing was written") }
+    let level = bloodtts.audio.level(n.samples)
+    std.sys.Fs.write_atomic("$prefix.wav", bloodtts.audio.wav(n.samples, bloodtts.audio.RATE))?
+    std.sys.Fs.write_atomic("$prefix.words.json", bloodtts.captions.words_json(n, info, session.voice_name))?
+    let cues = bloodtts.captions.cues(n.text, n.words, 42)
+    let seconds = bloodtts.streaming.seconds(n)
+    std.sys.Fs.write_atomic("$prefix.srt", bloodtts.captions.srt(cues))?
+    std.sys.Fs.write_atomic("$prefix.cues.blood", bloodtts.captions.bloodshot_cues(cues, n.words, language, seconds, info.stand_in))?
+    let line = "$prefix.wav: "
+    std.text.push_f64(mut line, seconds, 2)
+    line.push(" s, ${n.words.len()} words, ${n.chunks.len()} piece(s), spoken in ")
+    std.text.push_f64(mut line, n.total_ms, 0)
+    line.push(" ms (RTF ")
+    std.text.push_f64(mut line, if seconds > 0.0 { n.total_ms / 1000.0 / seconds } else { 0.0 }, 3)
+    line.push("), first audio ")
+    std.text.push_f64(mut line, n.first_audio_ms, 1)
+    line.push(" ms, peak ")
+    std.text.push_f64(mut line, level.peak, 2)
+    if info.stand_in { line.push("  [STAND-IN ENGINE: tones, not speech]") }
+    std.sys.Stdio.eprintln(line)
+    if level.at_full_scale > 0 { std.sys.Stdio.eprintln("bloodtts: warning: ${level.at_full_scale} samples at full scale (possible clipping)") }
+}
+
+/// Opens the model once and speaks `text` `runs` times: one JSON line per pass, then a summary line. The first
+/// pass is the cold one. Nothing is written to disk.
+fn bench(args: Args, text: str)
+    needs { bloodtts.engine.Backend, bloodtts.backends.neutts.C, std.sys.Fs, std.sys.Env, std.sys.Stdio }
+    fails { bloodtts.engine.SpeechError, Usage, std.sys.IoError } {
+    let language = option(args, "lang", "")
+    if language.is_empty() { language = "en" }
+    let runs = number(args, "runs", 10)?
+    let t0 = std.perf.now_ns()
+    let session = open(args, language)?
+    defer close(session)
+    let open_ms = (std.perf.now_ns() - t0).to_f64() / 1000000.0
+    let failed: u64 = 0
+    for run in 0..runs {
+        let request = bloodtts.streaming.Request {
+            text: text.clone(), language: language.clone(), seed: number(args, "seed", 1)?,
+            max_chunk_bytes: number(args, "max-chars", 220)?,
+        }
+        let start = std.perf.now_ns()
+        let line = "{\"impl\": \"bloodtts\", \"run\": $run, "
+        try {
+            let n = bloodtts.streaming.narrate(session.model, session.voice, request)?
+            let wall_ms = (std.perf.now_ns() - start).to_f64() / 1000000.0
+            let last_end = if n.words.is_empty() { 0.0 } else { n.words[n.words.len() - 1].end_s }
+            line.push("\"ok\": true, \"first_audio_ms\": ")
+            std.text.push_f64(mut line, n.first_audio_ms, 3)
+            line.push(", \"engine_ms\": ")
+            std.text.push_f64(mut line, n.total_ms, 3)
+            line.push(", \"wall_ms\": ")
+            std.text.push_f64(mut line, wall_ms, 3)
+            line.push(", \"seconds\": ")
+            std.text.push_f64(mut line, bloodtts.streaming.seconds(n), 3)
+            line.push(", \"last_word_end_s\": ")
+            std.text.push_f64(mut line, last_end, 3)
+            line.push(", \"words\": ${n.words.len()}, \"pieces\": ${n.chunks.len()}}\n")
+        } catch {
+            bloodtts.engine.SpeechError { what } => {
+                failed = failed + 1
+                line.push("\"ok\": false, \"error\": ${std.json.encode(what)}}\n")
+            },
+            std.sys.IoError { .. } => { failed = failed + 1; line.push("\"ok\": false, \"error\": \"io\"}\n") },
+        }
+        std.sys.Stdio.write_out(line)?
+    }
+    let i = bloodtts.engine.Backend.info()
+    let tail = "{\"impl\": \"bloodtts\", \"summary\": true, \"stub\": ${i.stand_in}, \"runs\": $runs, \"failed\": $failed, \"open_ms\": "
+    std.text.push_f64(mut tail, open_ms, 3)
+    tail.push(", \"peak_rss_kb\": ${bloodtts.backends.neutts.C.peak_rss_kb()}}\n")
+    std.sys.Stdio.write_out(tail)?
+}
+
+fn read_script(path: str) -> str needs { std.sys.Fs } fails { bloodtts.engine.SpeechError } {
+    std.sys.Fs.read_text(path) catch {
+        std.sys.IoError { .. } => fail problem("can't read $path"),
+        std.Malformed { .. } => fail problem("$path is not UTF-8 text"),
+    }
+}
+
+fn info_json(i: bloodtts.engine.Info) -> str {
+    let s = "{\n"
+    s.push("  \"backend\": ${std.json.encode(i.name)},\n  \"version\": ${std.json.encode(i.version)},\n")
+    s.push("  \"stub\": ${i.stand_in},\n  \"licence\": ${std.json.encode(i.licence)},\n")
+    s.push("  \"commercial_note\": ${std.json.encode(i.commercial_note)},\n  \"runs_on\": ${std.json.encode(i.runs_on)},\n")
+    s.push("  \"sample_rate\": ${i.sample_rate},\n  \"max_call_seconds\": ${i.max_call_seconds},\n")
+    s.push("  \"streaming\": ${i.streaming},\n  \"word_timings\": ${i.word_timings},\n  \"cancellation\": ${i.cancellation}\n}\n")
+    s
+}
+
+fn run(args: Args)
+    needs { bloodtts.engine.Backend, bloodtts.backends.neutts.C, std.sys.Fs, std.sys.Env, std.sys.Stdio }
+    fails { bloodtts.engine.SpeechError, Usage, std.sys.IoError } {
+    if args.help || args.command == "help" || args.command.is_empty() {
+        std.sys.Stdio.write_out(USAGE)?
+        if args.command.is_empty() && !args.help { fail Usage { what: "say what to do: speak, render, check, info or version" } }
+        return
+    }
+    if args.command == "version" {
+        let i = bloodtts.engine.Backend.info()
+        std.sys.Stdio.write_out("bloodtts 0.1.0 (engine: ${i.name}, ${i.version})\n")?
+    } else if args.command == "info" {
+        std.sys.Stdio.write_out(info_json(bloodtts.engine.Backend.info()))?
+    } else if args.command == "check" {
+        let language = option(args, "lang", "")
+        if language.is_empty() { language = "en" }
+        let session = open(args, language)?
+        close(session)
+        let i = bloodtts.engine.Backend.info()
+        std.sys.Stdio.write_out("ready: ${i.name}, voice ${session.voice_name}, language $language${if i.stand_in { "  [STAND-IN ENGINE: tones, not speech]" } else { "" }}\n")?
+    } else if args.command == "speak" {
+        let text = option(args, "text", "")
+        let file = option(args, "file", "")
+        if text.is_empty() == file.is_empty() { fail Usage { what: "speak needs --text or --file (one of them)" } }
+        let prefix = option(args, "out", "")
+        speak_to(args, if file.is_empty() { text } else { read_script(file)? }, if prefix.is_empty() { "speech" } else { prefix })?
+    } else if args.command == "bench" {
+        let text = option(args, "text", "")
+        let file = option(args, "file", "")
+        if text.is_empty() == file.is_empty() { fail Usage { what: "bench needs --text or --file (one of them)" } }
+        bench(args, if file.is_empty() { text } else { read_script(file)? })?
+    } else if args.command == "render" {
+        let script = option(args, "script", "")
+        let dir = option(args, "out-dir", "")
+        if script.is_empty() || dir.is_empty() { fail Usage { what: "render needs --script and --out-dir" } }
+        std.sys.Fs.make_dir_all(dir)?
+        speak_to(args, read_script(script)?, std.path.join(dir, "narration"))?
+    } else {
+        fail Usage { what: "unknown command '${args.command}'" }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, bloodtts.backends.neutts.C, bloodtts.backends.neutts.Live } {
+        bloodtts.backends.neutts.C.quiet_pipes()
+        try {
+            run(parse(std.os.args())?)?
+            0
+        } catch {
+            Usage { what } => { std.sys.Stdio.eprintln("bloodtts: $what (bloodtts --help)"); 2 },
+            bloodtts.engine.SpeechError { what } => { std.sys.Stdio.eprintln("bloodtts: $what"); 1 },
+            std.sys.IoError { path, .. } => { std.sys.Stdio.eprintln("bloodtts: can't write $path"); 1 },
+        }
+    }
+}

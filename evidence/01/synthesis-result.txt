@@ -1,5 +1,5 @@
 status   BLOCKED: no authorised local weights
-date_utc 2026-12-30T13:11:48Z
+date_utc 2026-12-30T13:37:55Z
 why      NeuTTS Mini 1 is gated on Hugging Face (accept the terms with your own account). This run had
          no --models folder.
 proof    the tool without weights:

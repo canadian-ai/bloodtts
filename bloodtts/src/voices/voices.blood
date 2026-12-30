@@ -1,0 +1,43 @@
+/// Finding a voice: a `.mtv` file and the exact words of the recording it was made from.
+namespace bloodtts.voices
+
+pub struct Voice { name: str, path: str, transcript: str, language: str }
+
+/// The stock voice BloodTTS uses for a language when none is named. Sprint defaults only: see the licensing audit.
+pub fn default_for(language: str) -> str {
+    if language.starts_with("fr") { "camille" } else { "arthur" }
+}
+
+fn stem(path: str) -> str {
+    let parts = path.split("/")
+    let name = parts.pop() ?? ""
+    if name.ends_with(".mtv") { name[0..name.len() - 4].clone() } else { name }
+}
+
+/// `voice` is a name in `dir` (`arthur` means `dir/arthur.mtv`) or a path ending in `.mtv`. The transcript comes
+/// from `transcript` if given, else from `voices.json` beside the file (upstream's format).
+pub fn resolve(dir: str, voice: str, transcript: str, language: str) -> Voice needs { std.sys.Fs } fails { bloodtts.engine.SpeechError } {
+    let is_path = voice.ends_with(".mtv")
+    if !is_path && dir.is_empty() {
+        fail bloodtts.engine.SpeechError { what: "no voices folder: pass --voices <folder> or set BLOODTTS_VOICES, or give --voice a path to a .mtv file" }
+    }
+    let path = if is_path { voice.clone() } else { std.path.join(dir, "$voice.mtv") }
+    let name = stem(path)
+    let exists = std.sys.Fs.exists(path) catch { std.sys.IoError { .. } => false }
+    if !exists { fail bloodtts.engine.SpeechError { what: "no voice at $path" } }
+    if !transcript.is_empty() {
+        return Voice { name, path, transcript: transcript.clone(), language: language.clone() }
+    }
+    let folder = std.path.parent(path) catch { std.NotFound { .. } => "." }
+    let index = std.path.join(folder, "voices.json")
+    let raw = std.sys.Fs.read(index) catch {
+        std.sys.IoError { .. } => fail bloodtts.engine.SpeechError { what: "voice $name needs the words of its recording: pass --voice-text, or keep voices.json beside it" }
+    }
+    let found = try {
+        let entry = std.json.Cursor.new(raw).field(name)?
+        (entry.field("transcript")?.as_str()?, entry.opt_str("language")? ?? language.clone())
+    } catch {
+        std.json.Bad { .. } => fail bloodtts.engine.SpeechError { what: "$index has no transcript for voice $name: pass --voice-text" }
+    }
+    Voice { name, path, transcript: found.0, language: found.1 }
+}

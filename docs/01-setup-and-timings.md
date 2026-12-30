@@ -10,7 +10,7 @@ Task: BloodTTS 01 (`m17bygne0bymwwfckp6hgp3sxd8n3sv9`). Everything below is copi
 | Pin Blood, Bloodshot (and its compiler), NeuTTS, ggml, ICU, model revision, voices | **Done**: [`pins/pins.lock.json`](../pins/pins.lock.json) |
 | Check out NeuTTS and ggml at the pins, unmodified | **Done**: hashes in `upstream-hashes.txt` |
 | Build upstream's C library and its `neutts` example | **Done**: `neutts 2.1.0`, 662 build steps |
-| Build BloodTTS's word-timing probe against `libneutts` | **Done**: compiles, links and runs (`--info`) |
+| Build BloodTTS's word-timing probe against `libneutts` | **Done**: compiles, links and runs (`--info`); its WAV and words pair passes the contract with the stand-in engine |
 | Speak English and French; record timings and a sample WAV | **Not done: blocked.** No authorised weights. |
 | Pin model checksums | **Not done: blocked** for the same reason. |
 
@@ -50,8 +50,8 @@ cmake --build build -j 2
 
 | | |
 | --- | --- |
-| Configure | about 1.9 to 3.2 s over three cold runs (fetches ICU 78.3's sources, hash-checked by upstream) |
-| Compile, cold, `-j 2` | about 166 to 171 s over three cold runs, 662 steps (trimmed ICU, ggml, the runtime, the tool) |
+| Configure | about 1.9 to 3.2 s over four cold runs (fetches ICU 78.3's sources, hash-checked by upstream) |
+| Compile, cold, `-j 2` | about 166 to 217 s over four cold runs, 662 steps (trimmed ICU, ggml, the runtime, the tool). The slowest ran while other builds were using the machine. |
 | Output | `neutts` 11.6 MB (static), `libneutts.a` 0.9 MB plus the ggml and ICU archives, `neutts-data/` 8 files, 14 MB |
 | Threads at run time | not exercised (no weights) |
 
@@ -79,9 +79,12 @@ The exact figures of the last run are in `build-result.txt`.
 - speak one English and one French line (three short sentences each, seed 1), plain and streamed, with upstream's
   own `neutts` tool, and save its report line: seconds of audio, wall time, **real-time factor**, and for
   streams the **time to first audio**;
-- save `sample-en.wav` and `sample-fr.wav`;
-- run the probe for `words-en.json` and `words-fr.json` (word text, start, end, source byte range), which
-  `scripts/validate-words.py --release` can then check.
+- run the probe once per language and write `en.wav` with `en.words.json`, and `fr.wav` with `fr.words.json`: each
+  pair from the same call, so the audio and its word timings cannot disagree;
+- check both pairs with `scripts/validate-words.py --release`, and stop with an error if either fails.
+
+The script refuses weights that have no trusted checksum (a pin, or upstream's `SHA256SUMS` beside them), and it
+stops if the probe does not build or run.
 
 Voices: `arthur` for English and `camille` for French, from upstream's tree at the pinned commit, hashes checked
 before use. See the audit for why these two are sprint defaults only.

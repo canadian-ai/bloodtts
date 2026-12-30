@@ -1,0 +1,101 @@
+/// Long-form narration: split the script, speak each piece, stitch the audio, and keep every word's time and
+/// place. Audio and words come from the same calls, so they can't drift apart.
+namespace bloodtts.streaming
+
+/// A piece of the script as it was spoken: its bytes in the text and its samples in the audio.
+@derive(Copy)
+pub struct Chunk { begin: u64, end: u64, sample_offset: u64, samples: u64 }
+
+pub struct Request {
+    text: str
+    language: str
+    seed: u64 = 1
+    max_chunk_bytes: u64 = 220
+    /// Also write 16-bit PCM to standard output as it is made, for a player on a pipe.
+    pcm_to_stdout: bool = false
+}
+
+pub struct Narration {
+    text: str
+    language: str
+    seed: u64
+    samples: Vec<f32>
+    words: Vec<bloodtts.engine.Word>
+    chunks: Vec<Chunk>
+    /// From the request to the first sample.
+    first_audio_ms: f64
+    /// Time the engine spent speaking, all pieces together.
+    total_ms: f64
+    cancelled: bool
+}
+
+pub fn seconds(n: Narration) -> f64 { n.samples.len().to_f64() / bloodtts.audio.RATE.to_f64() }
+
+/// Speaks `req.text`. A piece the engine refuses or cuts short at its time limit is split in two and spoken
+/// again, so no ending goes missing; a piece that can't be split fails.
+pub fn narrate(model: u64, voice: u64, req: Request) -> Narration
+    needs { bloodtts.engine.Backend, std.sys.Stdio }
+    fails { bloodtts.engine.SpeechError, std.sys.IoError } {
+    let out = Narration {
+        text: req.text.clone(), language: req.language.clone(), seed: req.seed,
+        samples: [], words: [], chunks: [], first_audio_ms: -1.0, total_ms: 0.0, cancelled: false,
+    }
+    // Pieces still to speak, last first.
+    let pending: Vec<bloodtts.text.Span> = bloodtts.text.chunks(req.text, req.max_chunk_bytes)
+    pending.reverse()
+    if pending.is_empty() { fail bloodtts.engine.SpeechError { what: "the text has no words" } }
+    let buf: Vec<f32> = Vec.filled<f32>(4096, 0.0)
+    while !pending.is_empty() && !out.cancelled {
+        let span = pending.pop() ?? bloodtts.text.Span { begin: 0, end: 0 }
+        let piece = req.text[span.begin..span.end]
+        let job = bloodtts.engine.Backend.start(model, voice, piece, req.language, req.seed, false)?
+        let pcm: Vec<f32> = []
+        let piped = true
+        loop {
+            let n = bloodtts.engine.Backend.read(job, mut buf.view_of_mut())
+            if n == 0 { break }
+            for i in 0..n { pcm.push(buf[i]) }
+            if req.pcm_to_stdout && piped {
+                piped = std.sys.Stdio.write_out_or_broken_pipe(bloodtts.audio.pcm16_bytes(buf.view_of()[0..n])) catch {
+                    std.sys.IoError { .. } => false
+                }
+                if !piped { bloodtts.engine.Backend.cancel(job) }   // the listener went away: stop speaking
+            }
+        }
+        // An engine refuses a piece that would clearly pass its time limit, and cuts short one that reaches it.
+        // Either way the piece is split in two and spoken again. A short piece that fails has another cause.
+        let len = span.end - span.begin
+        let refused = false
+        let ending = match move (try bloodtts.engine.Backend.finish(job)) {
+            .Ok(e) => e,
+            .Err(e) => {
+                if len <= 80 || req.pcm_to_stdout { fail e }
+                refused = true
+                bloodtts.engine.Ending { words: [], samples: 0, cut_short: true, cancelled: false, first_audio_ms: 0.0, total_ms: 0.0 }
+            },
+        }
+        if ending.cut_short {
+            let halves = bloodtts.text.chunks(piece, std.num.max(len / 2 + 8, 16))
+            if halves.len() < 2 || (req.pcm_to_stdout && !refused) {
+                fail bloodtts.engine.SpeechError { what: "a piece of the text is longer than the engine's ${bloodtts.engine.Backend.info().max_call_seconds} s limit and can't be split: shorten it (bytes ${span.begin}..${span.end})" }
+            }
+            halves.reverse()
+            for h in halves { pending.push(bloodtts.text.Span { begin: span.begin + h.begin, end: span.begin + h.end }) }
+            continue
+        }
+        let offset = out.samples.len()
+        let at = offset.to_f64() / bloodtts.audio.RATE.to_f64()
+        if out.first_audio_ms < 0.0 { out.first_audio_ms = out.total_ms + ending.first_audio_ms }
+        out.total_ms = out.total_ms + ending.total_ms
+        for w in ending.words {
+            out.words.push(bloodtts.engine.Word {
+                text: w.text.clone(), start_s: w.start_s + at, end_s: w.end_s + at,
+                src_begin: w.src_begin + span.begin, src_end: w.src_end + span.begin,
+            })
+        }
+        out.chunks.push(Chunk { begin: span.begin, end: span.end, sample_offset: offset, samples: pcm.len() })
+        std.Vec.append_copy(mut out.samples, pcm)
+        if ending.cancelled || !piped { out.cancelled = true }
+    }
+    out
+}

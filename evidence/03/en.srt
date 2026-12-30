@@ -1,0 +1,132 @@
+1
+00:00:00,120 --> 00:00:02,815
+Every industry has problems worth solving.
+
+2
+00:00:03,170 --> 00:00:05,590
+The people closest to those problems
+
+3
+00:00:05,625 --> 00:00:08,320
+usually know exactly what software should
+
+4
+00:00:08,355 --> 00:00:08,755
+exist.
+
+5
+00:00:09,075 --> 00:00:11,870
+What they often lack is a team to build
+
+6
+00:00:11,905 --> 00:00:12,305
+it.
+
+7
+00:00:12,460 --> 00:00:14,840
+Canadian AI is a venture studio in
+
+8
+00:00:14,875 --> 00:00:15,405
+Montréal.
+
+9
+00:00:16,045 --> 00:00:17,610
+You bring the expertise.
+
+10
+00:00:17,965 --> 00:00:20,510
+We bring product strategy, engineering,
+
+11
+00:00:20,685 --> 00:00:21,630
+design and AI.
+
+12
+00:00:21,985 --> 00:00:24,460
+Imagine a contractor who spends three
+
+13
+00:00:24,495 --> 00:00:25,895
+hours on every quote.
+
+14
+00:00:26,250 --> 00:00:29,020
+At $50 an hour, that is $150 before the
+
+15
+00:00:29,055 --> 00:00:30,110
+job even starts.
+
+16
+00:00:30,750 --> 00:00:33,405
+She describes the problem on January 12,
+
+17
+00:00:33,580 --> 00:00:33,980
+2027.
+
+18
+00:00:34,245 --> 00:00:37,165
+By March 1, she is testing software built
+
+19
+00:00:37,200 --> 00:00:39,400
+around the way she already works.
+
+20
+00:00:39,755 --> 00:00:41,445
+You can also start small.
+
+21
+00:00:42,085 --> 00:00:44,685
+Build a website with Canadian AI Sites,
+
+22
+00:00:44,860 --> 00:00:47,280
+then connect the tools your business
+
+23
+00:00:47,315 --> 00:00:49,975
+needs: quotes, bookings, payments and
+
+24
+00:00:50,010 --> 00:00:50,595
+follow-ups.
+
+25
+00:00:50,950 --> 00:00:53,370
+Each venture makes the platform more
+
+26
+00:00:53,405 --> 00:00:55,095
+capable for the next one.
+
+27
+00:00:55,450 --> 00:00:56,270
+One platform.
+
+28
+00:00:56,910 --> 00:00:59,205
+More possibilities with every build.
+
+29
+00:00:59,560 --> 00:01:01,015
+You know the industry.
+
+30
+00:01:01,370 --> 00:01:02,825
+We build the software.
+
+31
+00:01:03,180 --> 00:01:05,285
+Together, we build the venture.
+
+32
+00:01:05,640 --> 00:01:06,405
+Canadian AI.
+
+33
+00:01:06,760 --> 00:01:07,650
+Here to help.
+

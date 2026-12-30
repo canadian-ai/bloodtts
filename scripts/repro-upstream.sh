@@ -7,9 +7,10 @@
 #   1. Clones neuphonic/neutts at the commit in pins/pins.lock.json (and its ggml submodule), and checks both.
 #   2. Records the machine: OS, CPU model, CPU flags, cores, memory, compilers.
 #   3. Builds runtime/ (the `neutts` tool and libneutts) with telemetry compiled out, and times it.
-#   4. Builds probe/words_probe.c against the same library (word timings as JSON).
-#   5. With --models: checks the weights against pins or their own SHA256SUMS, then speaks one English and one
-#      French line per thread count, plain and streamed, and records timings, WAVs and word timings.
+#   4. Builds probe/words_probe.c against the same library. If it doesn't build or run, the script stops.
+#   5. With --models: checks the weights against the pins or upstream's SHA256SUMS (no checksum, no run), times
+#      one English and one French line per thread count, then writes <lang>.wav and <lang>.words.json from one
+#      call each and checks them against the captions contract. Any failure stops the script with an error.
 #      Without --models: records that the run is blocked and exits 3. Stub fixtures stand in (fixtures/stub).
 #
 # It never downloads weights and never reads a Hugging Face token. Weights stay outside the repository.
@@ -108,18 +109,19 @@ LIB="$(find "$BUILD" -maxdepth 2 -name 'libneutts.*' | head -1)"
 
 # 4. The word-timing probe, linked against the same static libraries.
 PROBE="$BUILD/words_probe"
-probe_note="built and linked against libneutts"
 LIBS="$(find "$BUILD" -name '*.a' | sort | tr '\n' ' ')"
 if [[ "$(uname -s)" == Darwin ]]; then
     LINK=($LIBS -framework Accelerate -framework Foundation -framework CoreML)
 else
     LINK=(-Wl,--start-group $LIBS -Wl,--end-group -lpthread -lm -ldl)
 fi
-if ! "$CC_BIN" -O2 -std=c11 -I"$SRC/runtime/include" -c "$HERE/probe/words_probe.c" -o "$BUILD/words_probe.o" 2> "$LOGS/probe-build.log"; then
-    probe_note="compile failed ($LOGS/probe-build.log)"
-elif ! "$CXX_BIN" "$BUILD/words_probe.o" "${LINK[@]}" -o "$PROBE" 2>> "$LOGS/probe-build.log"; then
-    probe_note="link failed ($LOGS/probe-build.log)"
-fi
+# A probe that doesn't build stops the run: without it there are no captions to check.
+"$CC_BIN" -O2 -std=c11 -Wall -Wextra -Werror -I"$SRC/runtime/include" -c "$HERE/probe/words_probe.c" -o "$BUILD/words_probe.o" 2> "$LOGS/probe-build.log" ||
+    { tail -20 "$LOGS/probe-build.log" >&2; die "the word-timing probe doesn't compile: $LOGS/probe-build.log"; }
+"$CXX_BIN" "$BUILD/words_probe.o" "${LINK[@]}" -o "$PROBE" 2>> "$LOGS/probe-build.log" ||
+    { tail -20 "$LOGS/probe-build.log" >&2; die "the word-timing probe doesn't link: $LOGS/probe-build.log"; }
+probe_info="$("$PROBE" --info)" || die "the word-timing probe doesn't run"
+[[ "$probe_info" == *"neutts_telemetry_enabled=0"* ]] || die "telemetry is not off in this build: $probe_info"
 
 {
     echo "configure_ms   $((t1 - t0))   (0 work if already configured; first run also fetches ICU 78.3's sources)"
@@ -133,8 +135,8 @@ fi
     echo "binary_sha256  $(sha256 "$BIN")"
     [[ -z "$LIB" ]] || echo "library        $(basename "$LIB") $(wc -c < "$LIB" | tr -d ' ') bytes"
     echo "data_dir       $(find "$BUILD/neutts-data" -type f 2> /dev/null | wc -l | tr -d ' ') files, $(du -sk "$BUILD/neutts-data" 2> /dev/null | cut -f1) KB"
-    echo "words_probe    $probe_note"
-    if [[ -x "$PROBE" ]]; then "$PROBE" --info | sed 's/^/probe_info     /'; fi
+    echo "words_probe    built, linked against libneutts, and runs"
+    echo "probe_info     $probe_info"
     echo "telemetry_url_string_in_binary  $(grep -c -a 'neutts-telemetry' "$BIN" || true)  (the endpoint text is compiled in either way; neutts_telemetry_enabled above is what decides)"
 } > "$EVID/build-result.txt"
 cat "$EVID/build-result.txt"
@@ -169,9 +171,10 @@ case "$MODELS/" in "$HERE"/*) die "the weights are inside the repository ($MODEL
         got="$(sha256 "$MODELS/$f")"
         want="$(jq -r --arg f "$f" '.models.sha256.files[$f] // empty' "$PINS")"
         [[ -n "$want" ]] || want="$(awk -v f="$f" '{p=$2; sub(/^\*/,"",p); if (p==f) print $1}' "$MODELS/SHA256SUMS" 2> /dev/null || true)"
-        if [[ -z "$want" ]]; then echo "$got  $f  UNVERIFIED (no pin and no SHA256SUMS beside it)"
-        elif [[ "$got" == "$want" ]]; then echo "$got  $f  ok"
-        else die "$f does not match its checksum"; fi
+        # No trusted checksum, no run: an unverified file could be anything.
+        [[ -n "$want" ]] || die "$f has no trusted checksum: run scripts/pin-model-checksums.sh on a folder that still has upstream's SHA256SUMS, and commit the pins"
+        [[ "$got" == "$want" ]] || die "$f does not match its checksum ($got, wanted $want)"
+        echo "$got  $f  ok"
     done
 } > "$EVID/model-hashes.txt"
 
@@ -199,19 +202,19 @@ run() {   # run <label> <lang> <voice> <text> <threads> [--stream]
     done
 } | tee "$EVID/timings.txt"
 
-mid="$(printf '%s\n' $THREADS | sed -n '2p')"; mid="${mid:-$JOBS}"
-cp "$OUT/en-t$mid.wav" "$EVID/sample-en.wav"; cp "$OUT/fr-t$mid.wav" "$EVID/sample-fr.wav"
-if [[ -x "$PROBE" ]]; then
-    for l in en fr; do
-        v="$EN_VOICE"; t="$EN_TEXT"; [[ $l == en ]] || { v="$FR_VOICE"; t="$FR_TEXT"; }
-        DO_NOT_TRACK=1 NEUTTS_TELEMETRY=0 "$PROBE" "$MODELS/neutts-backbone-q8_0.gguf" "$MODELS/neutts-decoder-q8_0.gguf" \
-            "$BUILD/neutts-data" "$SRC/neutts/voices/$v.mtv" "$(voice_text "$v")" "$l" "$t" "$mid" \
-            > "$EVID/words-$l.json" 2> "$EVID/words-$l.log" || echo "words_probe failed for $l: $EVID/words-$l.log" >&2
-    done
-fi
+# Samples and captions: one call each, at a thread count that was just timed (the second if there are several).
+mid="$(printf '%s\n' $THREADS | sed -n '2p')"; [[ -n "$mid" ]] || mid="$(printf '%s\n' $THREADS | sed -n '1p')"
+for l in en fr; do
+    v="$EN_VOICE"; t="$EN_TEXT"; [[ $l == en ]] || { v="$FR_VOICE"; t="$FR_TEXT"; }
+    DO_NOT_TRACK=1 NEUTTS_TELEMETRY=0 "$PROBE" "$MODELS/neutts-backbone-q8_0.gguf" "$MODELS/neutts-decoder-q8_0.gguf" \
+        "$BUILD/neutts-data" "$SRC/neutts/voices/$v.mtv" "$(voice_text "$v")" "$l" "$t" "$mid" "$EVID/$l.wav" \
+        > "$EVID/$l.words.json" 2> "$LOGS/words-$l.log" || { cat "$LOGS/words-$l.log" >&2; die "no captions for $l"; }
+done
+python3 "$HERE/scripts/validate-words.py" --release "$EVID/en.words.json" "$EVID/fr.words.json" ||
+    die "the captions don't pass the contract"
 {
     echo "status   OK: spoken with authorised local weights"
     echo "date_utc $(date -u +%FT%TZ)"
-    echo "samples  sample-en.wav sample-fr.wav (threads=$mid, seed 1)   words: words-en.json words-fr.json"
+    echo "samples  en.wav + en.words.json, fr.wav + fr.words.json: each pair from one call (threads=$mid, seed 1), contract checked"
 } > "$EVID/synthesis-result.txt"
 cat "$EVID/synthesis-result.txt"

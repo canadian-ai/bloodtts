@@ -1,0 +1,57 @@
+/// The speech backend interface. Everything above it (sentence splitting, stitching, captions, the CLI)
+/// talks to `Backend` only, so another engine is one more `layer`, not a rewrite.
+namespace bloodtts.engine
+
+/// Why a backend call failed, in words fit to show a person.
+@derive(Show)
+pub struct SpeechError { what: str }
+
+/// What a backend is and what it can do. `licence` and `commercial_note` travel with every output file.
+pub struct Info {
+    name: str
+    version: str
+    licence: str
+    commercial_note: str
+    stand_in: bool
+    sample_rate: u64
+    max_call_seconds: u64
+    streaming: bool
+    word_timings: bool
+    cancellation: bool
+    runs_on: str
+}
+
+/// One spoken word: when it is heard, and which bytes of the text as written it came from.
+pub struct Word {
+    text: str
+    start_s: f64
+    end_s: f64
+    src_begin: u64
+    src_end: u64
+}
+
+/// How a job ended.
+pub struct Ending {
+    words: Vec<Word>
+    samples: u64
+    cut_short: bool
+    cancelled: bool
+    first_audio_ms: f64
+    total_ms: f64
+}
+
+/// A speech engine. Models, voices and jobs are opaque numbers; a wrong one is refused, never trusted.
+/// A job speaks on its own thread: `read` waits for the next samples and returns 0 when the job has ended.
+/// `finish` waits, reports how it ended and frees the job. Calls on one model run one at a time.
+pub service Backend {
+    fn info() -> Info
+    fn open(backbone: str, decoder: str, data_dir: str, threads: i32) -> u64 fails { SpeechError }
+    fn close(model: u64)
+    fn supports(model: u64, lang: str) -> bool
+    fn voice_open(model: u64, path: str, transcript: str, lang: str) -> u64 fails { SpeechError }
+    fn voice_close(voice: u64)
+    fn start(model: u64, voice: u64, text: str, lang: str, seed: u64, by_sentence: bool) -> u64 fails { SpeechError }
+    fn read(job: u64, mut out: [f32]) -> u64
+    fn cancel(job: u64)
+    fn finish(job: u64) -> Ending fails { SpeechError }
+}

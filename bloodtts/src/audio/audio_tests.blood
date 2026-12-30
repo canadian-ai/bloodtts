@@ -1,0 +1,27 @@
+namespace bloodtts.audio
+
+test "a WAV has the right header and one 16-bit sample per input sample" {
+    let pcm: Vec<f32> = [0.0, 0.5, -0.5, 1.0, -1.0, 2.0, -2.0]
+    let w = wav(pcm, RATE)
+    assert w.len() == 44 + 14
+    assert w[0] == 82 && w[1] == 73 && w[2] == 70 && w[3] == 70
+    assert w[22] == 1 && w[23] == 0
+    assert w[24] == 192 && w[25] == 93 && w[26] == 0 && w[27] == 0
+    assert w[40] == 14 && w[41] == 0
+    assert w[44] == 0 && w[45] == 0
+    assert w[50] == 255 && w[51] == 127
+    assert w[52] == 1 && w[53] == 128
+    assert w[54] == 255 && w[55] == 127
+    assert w[56] == 1 && w[57] == 128
+}
+
+test "level finds the peak and counts full-scale samples" {
+    let l = level([0.1, -0.7, 0.25])
+    assert l.peak > 0.69 && l.peak < 0.71 && l.at_full_scale == 0
+    assert level([1.0, -1.0, 0.0]).at_full_scale == 2
+    assert level([]).peak == 0.0
+}
+
+test "raw PCM is two bytes a sample" {
+    assert pcm16_bytes([0.0, 1.0]).len() == 4
+}

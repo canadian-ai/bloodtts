@@ -1,0 +1,78 @@
+namespace bloodtts.captions
+
+fn w(text: str, a: f64, b: f64, sb: u64, se: u64) -> bloodtts.engine.Word {
+    bloodtts.engine.Word { text: text.clone(), start_s: a, end_s: b, src_begin: sb, src_end: se }
+}
+
+test "time stamps are HH:MM:SS,mmm and round to the millisecond" {
+    assert stamp(0.0) == "00:00:00,000"
+    assert stamp(0.1204) == "00:00:00,120"
+    assert stamp(59.9996) == "00:01:00,000"
+    assert stamp(3725.5) == "01:02:05,500"
+    assert stamp(-1.0) == "00:00:00,000"
+}
+
+test "cues break at sentence ends and show the text as written, punctuation included" {
+    let t = "It costs $5 today. Vous connaissez l'industrie ! Oui."
+    let words: Vec<bloodtts.engine.Word> = [
+        w("It", 0.1, 0.2, 0, 2), w("costs", 0.25, 0.5, 3, 8), w("five", 0.55, 0.8, 9, 11), w("dollars", 0.8, 1.2, 9, 11),
+        w("today", 1.25, 1.6, 12, 17),
+        w("Vous", 2.0, 2.2, 19, 23), w("connaissez", 2.25, 2.8, 24, 34), w("l'industrie", 2.85, 3.5, 35, 46),
+        w("Oui", 4.0, 4.3, 49, 52),
+    ]
+    let c = cues(t, words, 42)
+    assert c.len() == 3
+    assert c[0].text == "It costs $$5 today."
+    assert c[1].text == "Vous connaissez l'industrie !"
+    assert c[2].text == "Oui."
+    assert c[0].start_s == 0.1 && c[0].end_s == 1.6
+    assert c[2].end_s >= 4.3
+}
+
+test "a long sentence is split into cues that fit, and no cue overlaps the next" {
+    let t = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen"
+    let words: Vec<bloodtts.engine.Word> = []
+    let at: u64 = 0
+    let time: f64 = 0.0
+    for part in t.split(" ") {
+        words.push(w(part, time, time + 0.3, at, at + part.len()))
+        at = at + part.len() + 1
+        time = time + 0.32
+    }
+    let c = cues(t, words, 24)
+    assert c.len() >= 3
+    let joined = ""
+    for i in 0..c.len() {
+        assert c[i].text.len() <= 24
+        if i + 1 < c.len() { assert c[i].end_s <= c[i + 1].start_s }
+        if i > 0 { joined.push(" ") }
+        joined.push(c[i].text)
+    }
+    assert joined == t
+}
+
+test "a long pause starts a new cue, and words without a place in the text are shown as spoken" {
+    let words: Vec<bloodtts.engine.Word> = [w("hello", 0.0, 0.4, 0, 0), w("there", 0.45, 0.8, 0, 0), w("again", 3.0, 3.4, 0, 0)]
+    let c = cues("", words, 42)
+    assert c.len() == 2
+    assert c[0].text == "hello there"
+    assert c[1].text == "again"
+}
+
+test "SRT numbers cues from 1 and leaves a blank line after each" {
+    let c: Vec<Cue> = [Cue { start_s: 0.0, end_s: 1.0, text: "A." }, Cue { start_s: 1.5, end_s: 2.0, text: "B." }]
+    assert srt(c) == "1\n00:00:00,000 --> 00:00:01,000\nA.\n\n2\n00:00:01,500 --> 00:00:02,000\nB.\n\n"
+    assert srt([]) == ""
+}
+
+test "Bloodshot cue source escapes quotes, backslashes and dollars, and carries each cue's words" {
+    let t = "It costs $$5 \"today\"."
+    let words: Vec<bloodtts.engine.Word> = [w("It", 0.1, 0.2, 0, 2), w("costs", 0.25, 0.5, 3, 8), w("five", 0.55, 0.8, 9, 11), w("today", 1.25, 1.6, 13, 18)]
+    let src = bloodshot_cues(cues(t, words, 42), words, "fr-CA", 2.0, true)
+    assert src.contains("namespace bloodshot.narration_fr_CA")
+    assert src.contains("pub const STAND_IN: bool = true")
+    assert src.contains("pub const DURATION_NS: u64 = 2000000000")
+    assert src.contains("text: \"It costs $$$$5 \\\"today\\\".\"")
+    assert src.contains("bloodshot.CaptionWord { text: \"five\", start_ns: 550000000, end_ns: 800000000 }")
+    assert src.contains("Never ship")
+}

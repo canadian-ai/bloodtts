@@ -8,7 +8,13 @@
     "commit": "c3b7430d145ebedb7248e0b92a86780d14c8c211",
     "tag_date": "2026-12-30T07:17:15+00:00",
     "licence": "MIT (c) 2026 Anomaly",
-    "role": "Language and toolchain for the BloodTTS bindings (task 02). Not needed to build the upstream C example."
+    "role": "Language and toolchain of the bloodtts program and its bindings. Not needed to build the upstream C example.",
+    "release": {
+      "file": "blood-0.0.28-linux-x86_64.tar.gz",
+      "sha256": "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b",
+      "source": "https://github.com/anomalyco/blood/releases/download/v0.0.28/ (SHA256SUMS.txt)",
+      "reports": "blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)"
+    }
   },
   "bloodshot": {
     "repo": "https://github.com/anomalyco/bloodshot",
@@ -20,7 +26,8 @@
       "source": "workspace.blood `toolchain` field and README at the pinned tag"
     },
     "licence": "MIT (c) 2026 Anomaly",
-    "role": "Film compiler for task 03. It pins its own Blood compiler (0.0.23), which is NOT the 0.0.28 used for the bindings."
+    "role": "Film compiler for task 03. It pins its own Blood compiler (0.0.23), which is NOT the 0.0.28 used for the bindings.",
+    "build_status": "Not built: no Vulkan driver and no access to its release host on the machine used. Its 0.0.23 compiler was not installed."
   },
   "neutts": {
     "repo": "https://github.com/neuphonic/neutts",

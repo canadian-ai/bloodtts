@@ -1,0 +1,11 @@
+{
+  "name": "@canadian-ai/bloodtts",
+  "version": "0.1.0",
+  "description": "Local speech with word timings and captions. A launcher for the bloodtts program, with a localhost endpoint and an MCP server.",
+  "private": true,
+  "license": "MIT",
+  "bin": { "bloodtts": "bin/bloodtts.js" },
+  "files": ["bin", "lib", "vendor", "README.md", "LICENSE", "NOTICE.md"],
+  "engines": { "node": ">=18" },
+  "os": ["linux", "darwin"]
+}

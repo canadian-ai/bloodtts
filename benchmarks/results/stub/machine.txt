@@ -1,0 +1,9 @@
+date_utc   2026-12-30T13:44:41Z
+engine     stub (bloodtts 0.1.0 (engine: stand-in (tones, not speech), 2.1.0-stub (BloodTTS stand-in: tones, not speech)))
+kernel     Linux 6.18.44-fc-v5796 x86_64
+cpu        Intel(R) Xeon(R) Processor @ 2.30GHz, 2 logical cores, virtualised: yes
+threads    1 2 
+runs       21 per row (pass 0 is the cold one)
+binary     410440 bytes dist/bloodtts
+weights    158 bytes (backbone + decoder)
+native     17 upstream build rules use -march=native

@@ -1,0 +1,200 @@
+/// Captions from a narration: the words file (JSON) and subtitles (SRT).
+namespace bloodtts.captions
+
+/// `first` and `last` are the indexes of the cue's words.
+pub struct Cue { start_s: f64, end_s: f64, text: str, first: u64 = 0, last: u64 = 0 }
+
+fn is_space(b: u8) -> bool { b == 32 || b == 10 || b == 13 || b == 9 }
+fn is_end_mark(b: u8) -> bool { b == 46 || b == 33 || b == 63 }
+fn is_word_byte(b: u8) -> bool { b >= 128 || (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) }
+
+/// `end` moved past the punctuation that follows a word, up to the next space.
+fn past_marks(text: str, end: u64) -> u64 {
+    loop (i: u64 = end) {
+        if i < text.len() && !is_space(text.byte(i)) && !is_word_byte(text.byte(i)) { continue(i + 1) }
+        break i
+    }
+}
+
+/// True if the punctuation after a word ends a sentence ("solving." or "résolus !").
+fn sentence_ends_after(text: str, end: u64) -> bool {
+    let stop = past_marks(text, end)
+    let i = end
+    while i < stop {
+        if is_end_mark(text.byte(i)) { return true }
+        i = i + 1
+    }
+    let next = if stop < text.len() && text.byte(stop) == 32 { stop + 1 } else { stop }
+    next < text.len() && is_end_mark(text.byte(next)) && past_marks(text, next) > next
+}
+
+fn written(text: str, begin: u64, end: u64, words: [bloodtts.engine.Word], first: u64, last: u64) -> str {
+    if begin < end && end <= text.len() && text.is_char_boundary(begin) && text.is_char_boundary(end) {
+        return text[begin..end].trim().replace("\n", " ")
+    }
+    // No usable place in the text: show the words as spoken.
+    let out = ""
+    for i in first..=last {
+        if !out.is_empty() { out.push(" ") }
+        out.push(words[i].text)
+    }
+    out
+}
+
+/// Subtitle cues: the text as written, at most `max_bytes` a cue, broken at sentence ends and at pauses. A cue
+/// never ends before its last word does and never runs into the next cue.
+pub fn cues(text: str, words: [bloodtts.engine.Word], max_bytes: u64) -> Vec<Cue> {
+    let out: Vec<Cue> = []
+    let n = words.len()
+    let first: u64 = 0
+    while first < n {
+        let last = loop (last: u64 = first) {
+            let next = last + 1
+            if next >= n { break last }
+            if sentence_ends_after(text, words[last].src_end) && words[next].src_begin >= words[last].src_end { break last }
+            if past_marks(text, words[next].src_end) - words[first].src_begin > max_bytes && words[next].src_begin > words[first].src_begin { break last }
+            if words[next].start_s - words[last].end_s > 0.7 { break last }
+            if words[next].end_s - words[first].start_s > 6.0 { break last }
+            continue(next)
+        }
+        let end = if sentence_ends_after(text, words[last].src_end) {
+            let stop = past_marks(text, words[last].src_end)
+            let next = if stop < text.len() && text.byte(stop) == 32 { stop + 1 } else { stop }
+            if next < text.len() && is_end_mark(text.byte(next)) { past_marks(text, next) } else { stop }
+        } else {
+            past_marks(text, words[last].src_end)
+        }
+        out.push(Cue {
+            start_s: words[first].start_s,
+            end_s: std.num.max(words[last].end_s, words[first].start_s + 0.4),
+            text: written(text, words[first].src_begin, end, words, first, last),
+            first, last,
+        })
+        first = last + 1
+    }
+    for i in 0..out.len() {
+        if i + 1 < out.len() && out[i].end_s > out[i + 1].start_s { out[i].end_s = out[i + 1].start_s }
+    }
+    out
+}
+
+fn pad(mut s: str, x: u64, width: u64) {
+    let digits = "$x"
+    for _i in digits.len()..width { s.push("0") }
+    s.push(digits)
+}
+
+/// `HH:MM:SS,mmm`
+pub fn stamp(t: f64) -> str {
+    let ms = if t > 0.0 { std.f64.round(t * 1000.0).to_i64().to_u64() } else { 0 }
+    let s = ""
+    pad(mut s, ms / 3600000, 2)
+    s.push(":")
+    pad(mut s, ms / 60000 % 60, 2)
+    s.push(":")
+    pad(mut s, ms / 1000 % 60, 2)
+    s.push(",")
+    pad(mut s, ms % 1000, 3)
+    s
+}
+
+pub fn srt(list: [Cue]) -> str {
+    let s = ""
+    for i in 0..list.len() {
+        s.push("${i + 1}\n${stamp(list[i].start_s)} --> ${stamp(list[i].end_s)}\n${list[i].text}\n\n")
+    }
+    s
+}
+
+fn ns(t: f64) -> u64 { if t > 0.0 { std.f64.round(t * 1000000000.0).to_i64().to_u64() } else { 0 } }
+
+/// `s` as a Blood string literal.
+fn blood_string(s: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(s.len() + 8)
+    out.push_byte(34)
+    for i in 0..s.len() {
+        let b = s.byte(i)
+        if b == 34 || b == 92 {
+            out.push_byte(92)
+            out.push_byte(b)
+        } else if b == 36 {
+            out.push_byte(36)
+            out.push_byte(36)
+        } else if b < 32 {
+            out.push_byte(32)
+        } else {
+            out.push_byte(b)
+        }
+    }
+    out.push_byte(34)
+    std.text.from_utf8_lossy(out.view_of())
+}
+
+/// The captions as Blood source for a Bloodshot film: a function that returns `bloodshot.CaptionCue`s with word
+/// timings, and the audio's length. Only literals, so it compiles with Bloodshot's own compiler, whatever its pin.
+pub fn bloodshot_cues(list: [Cue], words: [bloodtts.engine.Word], language: str, seconds: f64, stand_in: bool) -> str {
+    let s = "/// Generated by `bloodtts render`. Do not edit: render again.\n"
+    if stand_in { s.push("/// STAND-IN ENGINE: these timings belong to tones, not speech. Never ship.\n") }
+    s.push("namespace bloodshot.narration_${language.replace("-", "_")}\n\n")
+    s.push("pub const STAND_IN: bool = $stand_in\n")
+    s.push("pub const DURATION_NS: u64 = ${ns(seconds)}\n\n")
+    s.push("pub fn cues() -> Vec<bloodshot.CaptionCue> {\n    [\n")
+    for cue in list {
+        s.push("        bloodshot.CaptionCue {\n            start_ns: ${ns(cue.start_s)}, end_ns: ${ns(cue.end_s)}, text: ${blood_string(cue.text)},\n            words: [\n")
+        for i in cue.first..=cue.last {
+            s.push("                bloodshot.CaptionWord { text: ${blood_string(words[i].text)}, start_ns: ${ns(words[i].start_s)}, end_ns: ${ns(words[i].end_s)} },\n")
+        }
+        s.push("            ],\n        },\n")
+    }
+    s.push("    ]\n}\n")
+    s
+}
+
+fn num(mut s: str, x: f64, decimals: u8) { std.text.push_f64(mut s, x, decimals) }
+
+/// The words file: everything a film needs to place captions, and where the audio came from.
+/// `"stub": true` marks output of the stand-in engine, which must never be released.
+pub fn words_json(n: bloodtts.streaming.Narration, info: bloodtts.engine.Info, voice: str) -> str {
+    let seconds = bloodtts.streaming.seconds(n)
+    let level = bloodtts.audio.level(n.samples)
+    let s = "{\n"
+    s.push("  \"stub\": ${info.stand_in},\n")
+    s.push("  \"engine\": ${std.json.encode(info.version)},\n")
+    s.push("  \"backend\": ${std.json.encode(info.name)},\n")
+    s.push("  \"licence\": ${std.json.encode(info.licence)},\n")
+    s.push("  \"commercial_note\": ${std.json.encode(info.commercial_note)},\n")
+    s.push("  \"language\": ${std.json.encode(n.language)},\n")
+    s.push("  \"voice\": ${std.json.encode(voice)},\n")
+    s.push("  \"seed\": ${n.seed},\n")
+    s.push("  \"sample_rate\": ${bloodtts.audio.RATE},\n")
+    s.push("  \"seconds\": ")
+    num(mut s, seconds, 3)
+    s.push(",\n  \"first_audio_ms\": ")
+    num(mut s, n.first_audio_ms, 1)
+    s.push(",\n  \"total_ms\": ")
+    num(mut s, n.total_ms, 1)
+    s.push(",\n  \"rtf\": ")
+    num(mut s, if seconds > 0.0 { n.total_ms / 1000.0 / seconds } else { 0.0 }, 4)
+    s.push(",\n  \"peak\": ")
+    num(mut s, level.peak, 4)
+    s.push(",\n  \"samples_at_full_scale\": ${level.at_full_scale},\n")
+    s.push("  \"cut_short\": false,\n")
+    s.push("  \"text\": ${std.json.encode(n.text)},\n")
+    s.push("  \"chunks\": [")
+    for i in 0..n.chunks.len() {
+        let c = n.chunks[i]
+        s.push(if i > 0 { ",\n    " } else { "\n    " })
+        s.push("{\"begin\": ${c.begin}, \"end\": ${c.end}, \"sample_offset\": ${c.sample_offset}, \"samples\": ${c.samples}}")
+    }
+    s.push("\n  ],\n  \"words\": [")
+    for i in 0..n.words.len() {
+        s.push(if i > 0 { ",\n    " } else { "\n    " })
+        s.push("{\"index\": $i, \"text\": ${std.json.encode(n.words[i].text)}, \"start_s\": ")
+        num(mut s, n.words[i].start_s, 3)
+        s.push(", \"end_s\": ")
+        num(mut s, n.words[i].end_s, 3)
+        s.push(", \"src_begin\": ${n.words[i].src_begin}, \"src_end\": ${n.words[i].src_end}}")
+    }
+    s.push("\n  ]\n}\n")
+    s
+}

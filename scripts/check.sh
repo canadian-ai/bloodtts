@@ -7,7 +7,9 @@
 # 2. pins/pins.lock.json parses and every pinned commit is a full 40-character hash.
 # 3. The stub fixtures regenerate to the same bytes and pass the words contract.
 # 4. The contract checker itself: a release check must refuse the stubs, and a broken file must fail.
-# 5. Shell scripts parse; the probe compiles if a neutts.h is at hand (NEUTTS_INCLUDE=<folder>).
+# 5. Shell scripts parse; the npm package is still private; the probe compiles if a neutts.h is at hand
+#    (NEUTTS_INCLUDE=<folder>).
+# The program itself is built and tested by scripts/build.sh, and the launcher by tests/npm-smoke.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 step() { printf '\n== %s\n' "$*"; }
@@ -41,11 +43,14 @@ fi
 echo "broken file is refused: ok"
 
 step "scripts parse"
-for s in scripts/*.sh; do bash -n "$s"; done
-python3 -m py_compile scripts/*.py && rm -rf scripts/__pycache__
+for s in scripts/*.sh tests/*.sh benchmarks/*.sh; do bash -n "$s"; done
+python3 -m py_compile scripts/*.py benchmarks/*.py && rm -rf scripts/__pycache__ benchmarks/__pycache__
 echo "ok"
+grep -q '"private": true' npm/package.json || { echo "npm/package.json must stay private until a release is approved" >&2; exit 1; }
+node -e "require('./npm/lib/launcher.js')" && echo "launcher loads; npm package is private"
 if [[ -n "${NEUTTS_INCLUDE:-}" ]]; then
     step "probe compiles against $NEUTTS_INCLUDE/neutts.h"
-    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -fsyntax-only -I"$NEUTTS_INCLUDE" probe/words_probe.c && echo "ok"
+    for f in probe/words_probe.c stub/neutts_stub.c benchmarks/bench_c.c; do "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -fsyntax-only -I"$NEUTTS_INCLUDE" "$f"; done
+    "${CC:-cc}" -std=c11 -Wall -Wextra -Werror -fsyntax-only -I"$NEUTTS_INCLUDE" -Ibloodtts/backends/neutts/adapter bloodtts/backends/neutts/adapter/bloodtts_adapter.c tests/adapter_test.c && echo "ok"
 fi
 printf '\nall checks passed\n'

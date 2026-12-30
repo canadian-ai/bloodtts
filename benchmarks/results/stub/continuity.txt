@@ -1,0 +1,13 @@
+# continuity: 1377 words of script, target 10 minutes of audio, engine stub
+/tmp/tmp.kwWwsrFa4U/long/narration.wav: 613.53 s, 1377 words, 45 piece(s), spoken in 133 ms (RTF 0.000), first audio 3.6 ms, peak 0.25  [STAND-IN ENGINE: tones, not speech]
+wall_seconds        1
+audio_minutes       10.23
+pieces              45
+words               1377
+gaps_or_overlaps    0
+samples_accounted   true
+words_out_of_order  0
+words_past_the_end  0
+full_scale_samples  0
+srt_cues            297
+contract            ok   /tmp/tmp.kwWwsrFa4U/long/narration.words.json

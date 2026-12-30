@@ -13,9 +13,16 @@ neutts-models/
 .env.*
 *.token
 
-# Build and work folders
+# Build output and inputs fetched for a build
+dist/
 build/
 out/
 bloodtts-work/
+bloodtts/vendor/
+npm/vendor/
+npm/LICENSE
+npm/NOTICE.md
 *.o
+*.tgz
+package.lock
 .DS_Store

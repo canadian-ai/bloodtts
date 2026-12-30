@@ -1,13 +1,15 @@
 /*
  * words_probe.c - speak one text through the upstream C API, streamed, and print what a caption track needs as JSON.
  *
- *   words_probe <backbone.gguf> <decoder.gguf> <neutts-data> <voice.mtv> <voice transcript> <lang> <text> [threads]
+ *   words_probe <backbone.gguf> <decoder.gguf> <neutts-data> <voice.mtv> <voice transcript> <lang> <text> <threads> <out.wav>
+ *
+ * The WAV and the words come from the same call, so they can't disagree. The JSON goes to standard output.
  *   words_probe --info        (no weights needed: the library's version, sample rate and telemetry state)
  *
  * It is BloodTTS's own file (not Neuphonic's) and uses only runtime/include/neutts.h, unmodified. It exists to
  * fix the shape of the data the Blood bindings (task 02) and the film (task 03) will read:
  *
- *   { "stub": false, "language", "sample_rate", "seconds", "first_audio_ms", "total_ms", "rtf", "cut_short",
+ *   { "stub", "engine", "language", "sample_rate", "seconds", "first_audio_ms", "total_ms", "rtf", "cut_short",
  *     "text", "words": [ { "index", "text", "start_s", "end_s", "src_begin", "src_end" } ] }
  *
  * src_begin and src_end are byte offsets into "text" as written, so "$5" can be highlighted while "five" and
@@ -24,7 +26,8 @@
 typedef struct {
     struct timespec start;
     double first_audio_ms;
-    size_t samples;
+    size_t samples, cap;
+    float * pcm;
     int n_sources;
     size_t * begins;
     size_t * ends;
@@ -38,8 +41,16 @@ static double ms_since(const struct timespec * t0) {
 
 static int on_audio(const float * samples, size_t n, void * user) {
     probe * p = (probe *) user;
-    (void) samples;
     if (p->first_audio_ms < 0) p->first_audio_ms = ms_since(&p->start);
+    if (p->samples + n > p->cap) {
+        size_t cap = p->cap ? p->cap * 2 : (size_t) NEUTTS_SAMPLE_RATE * 16;
+        while (cap < p->samples + n) cap *= 2;
+        float * grown = (float *) realloc(p->pcm, cap * sizeof(float));
+        if (!grown) return 0;
+        p->pcm = grown;
+        p->cap = cap;
+    }
+    memcpy(p->pcm + p->samples, samples, n * sizeof(float));
     p->samples += n;
     return 1;
 }
@@ -64,6 +75,26 @@ static void json_string(const char * s) {
     putchar('"');
 }
 
+static void le(FILE * f, unsigned long v, int bytes) {
+    for (int i = 0; i < bytes; i++) fputc((int) ((v >> (8 * i)) & 0xff), f);
+}
+
+/* Mono 16-bit WAV. Returns 1 if every byte was written. */
+static int write_wav(const char * path, const float * pcm, size_t n) {
+    FILE * f = fopen(path, "wb");
+    if (!f) return 0;
+    fputs("RIFF", f); le(f, 36 + n * 2, 4); fputs("WAVEfmt ", f); le(f, 16, 4); le(f, 1, 2); le(f, 1, 2);
+    le(f, NEUTTS_SAMPLE_RATE, 4); le(f, NEUTTS_SAMPLE_RATE * 2, 4); le(f, 2, 2); le(f, 16, 2);
+    fputs("data", f); le(f, n * 2, 4);
+    for (size_t i = 0; i < n; i++) {
+        float s = pcm[i] > 1 ? 1 : pcm[i] < -1 ? -1 : pcm[i];
+        const long q = (long) (s * 32767.0f + (s < 0 ? -0.5f : 0.5f));
+        le(f, (unsigned long) (q & 0xffff), 2);
+    }
+    const int ok = !ferror(f);
+    return fclose(f) == 0 && ok;
+}
+
 static int fail(const char * what) {
     fprintf(stderr, "words_probe: %s: %s\n", what, neutts_last_error());
     return 1;
@@ -75,9 +106,9 @@ int main(int argc, char ** argv) {
                neutts_telemetry_enabled());
         return 0;
     }
-    if (argc < 8) {
+    if (argc < 10) {
         fprintf(stderr, "usage: words_probe <backbone.gguf> <decoder.gguf> <neutts-data> <voice.mtv> "
-                        "<voice transcript> <lang> <text> [threads]\n");
+                        "<voice transcript> <lang> <text> <threads> <out.wav>\n");
         return 2;
     }
     const char * lang = argv[6];
@@ -87,7 +118,7 @@ int main(int argc, char ** argv) {
     options.data_dir = argv[3];
     options.telemetry = 0;
     options.neural_engine = NEUTTS_NEURAL_ENGINE_OFF;
-    if (argc > 8) options.n_threads = atoi(argv[8]);
+    options.n_threads = atoi(argv[8]);
 
     neutts_model * model = NULL;
     neutts_voice * voice = NULL;
@@ -107,9 +138,14 @@ int main(int argc, char ** argv) {
         return fail("synthesis");
     }
     const double total_ms = ms_since(&p.start);
+    if (p.samples == 0 || !write_wav(argv[9], p.pcm, p.samples)) {
+        fprintf(stderr, "words_probe: no audio, or can't write %s\n", argv[9]);
+        return 1;
+    }
     const double seconds = (double) p.samples / NEUTTS_SAMPLE_RATE;
 
-    printf("{\n  \"stub\": false,\n  \"engine\": \"neutts %s\",\n  \"language\": ", neutts_version());
+    printf("{\n  \"stub\": %s,\n  \"engine\": \"neutts %s\",\n  \"language\": ",
+           strstr(neutts_version(), "stub") ? "true" : "false", neutts_version());
     json_string(lang);
     printf(",\n  \"sample_rate\": %d,\n  \"seconds\": %.3f,\n  \"first_audio_ms\": %.1f,\n  \"total_ms\": %.1f,\n"
            "  \"rtf\": %.3f,\n  \"cut_short\": %s,\n  \"text\": ",
@@ -131,6 +167,7 @@ int main(int argc, char ** argv) {
     }
     printf("\n  ]\n}\n");
 
+    free(p.pcm);
     free(p.begins);
     free(p.ends);
     neutts_audio_free(audio);

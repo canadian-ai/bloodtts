@@ -1,0 +1,2 @@
+en/narration.wav: 68.17 s, 153 words, 5 piece(s), spoken in 16 ms (RTF 0.000), first audio 3.5 ms, peak 0.25  [STAND-IN ENGINE: tones, not speech]
+BloodTTS-preview-en.mp4  68.2 s  155 caption events  [stand-in audio]

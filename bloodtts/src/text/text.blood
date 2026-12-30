@@ -1,0 +1,135 @@
+/// Splitting a script into pieces the engine can speak in one call.
+namespace bloodtts.text
+
+/// Bytes `[begin, end)` of a text.
+@derive(Copy, Eq, Show)
+pub struct Span { begin: u64, end: u64 }
+
+fn is_space(b: u8) -> bool { b == 32 || b == 10 || b == 13 || b == 9 }
+fn is_end_mark(b: u8) -> bool { b == 46 || b == 33 || b == 63 }          // . ! ?
+fn is_closer(b: u8) -> bool { b == 34 || b == 39 || b == 41 || b == 93 } // " ' ) ]
+fn is_clause_mark(b: u8) -> bool { b == 44 || b == 59 || b == 58 }       // , ; :
+fn is_upper(b: u8) -> bool { b >= 65 && b <= 90 }
+
+/// Words whose dot doesn't end a sentence, in English and French.
+fn is_abbreviation(word: str) -> bool {
+    let known: Vec<str> = ["Mr.", "Mrs.", "Ms.", "Dr.", "St.", "Sr.", "Jr.", "Inc.", "Ltd.", "Co.", "No.", "vs.", "etc.", "e.g.", "i.e.", "M.", "Mme.", "Mlle.", "Me.", "Ste.", "av.", "boul.", "p.", "pp."]
+    known.contains(word)
+}
+
+/// The start of the word that ends at `end` (exclusive).
+fn word_start(text: str, end: u64) -> u64 {
+    loop (i: u64 = end) {
+        if i == 0 || is_space(text.byte(i - 1)) { break i }
+        continue(i - 1)
+    }
+}
+
+/// True if the mark at `at` ends a sentence: it is followed by a space or the end (after any closing quotes or
+/// brackets), and it isn't the dot of an abbreviation, an initial ("J. Smith") or a number ("3.5").
+fn ends_sentence(text: str, at: u64) -> bool {
+    let n = text.len()
+    let after = loop (i: u64 = at + 1) {
+        if i < n && (is_closer(text.byte(i)) || is_end_mark(text.byte(i))) { continue(i + 1) }
+        break i
+    }
+    if after < n && !is_space(text.byte(after)) { return false }
+    if text.byte(at) != 46 { return true }
+    let start = word_start(text, at + 1)
+    let word = text[start..at + 1]
+    if is_abbreviation(word) { return false }
+    // "p.m.", "e.g.", "U.S.": letters with a dot inside.
+    let first = text.byte(start)
+    if (is_upper(first) || (first >= 97 && first <= 122)) && text[start..at].contains(".") { return false }
+    if at == start + 1 && is_upper(text.byte(start)) { return false }
+    true
+}
+
+fn trimmed(text: str, begin: u64, end: u64) -> Span {
+    let a = loop (i: u64 = begin) {
+        if i < end && is_space(text.byte(i)) { continue(i + 1) }
+        break i
+    }
+    let b = loop (i: u64 = end) {
+        if i > a && is_space(text.byte(i - 1)) { continue(i - 1) }
+        break i
+    }
+    Span { begin: a, end: b }
+}
+
+/// The sentences of `text`, without the spaces around them. A blank line also ends one.
+pub fn sentences(text: str) -> Vec<Span> {
+    let out: Vec<Span> = []
+    let n = text.len()
+    let begin: u64 = 0
+    let i: u64 = 0
+    while i < n {
+        let b = text.byte(i)
+        let cut = if is_end_mark(b) && ends_sentence(text, i) {
+            loop (j: u64 = i + 1) {
+                if j < n && (is_closer(text.byte(j)) || is_end_mark(text.byte(j))) { continue(j + 1) }
+                break j
+            }
+        } else if b == 10 && i + 1 < n && text.byte(i + 1) == 10 {
+            i + 1
+        } else {
+            0
+        }
+        if cut > 0 {
+            let s = trimmed(text, begin, cut)
+            if s.end > s.begin { out.push(s) }
+            begin = cut
+            i = cut
+        } else {
+            i = i + 1
+        }
+    }
+    let last = trimmed(text, begin, n)
+    if last.end > last.begin { out.push(last) }
+    out
+}
+
+/// Where to cut `[begin, end)` so that the first part is at most `max` bytes: after the last clause mark that
+/// fits, else after the last space that fits, else at the last character boundary that fits.
+fn cut_point(text: str, begin: u64, end: u64, max: u64) -> u64 {
+    let limit = if begin + max < end { begin + max } else { end }
+    let clause: u64 = 0
+    let space: u64 = 0
+    let i = begin + 1
+    while i < limit {
+        let b = text.byte(i)
+        if is_space(b) {
+            space = i
+            if is_clause_mark(text.byte(i - 1)) { clause = i }
+        }
+        i = i + 1
+    }
+    if clause > begin + max / 3 { return clause }
+    if space > begin { return space }
+    text.floor_char_boundary(limit)
+}
+
+/// Pieces of at most `max` bytes, each made of whole sentences where they fit. A sentence longer than `max` is
+/// cut at a clause, then at a space. Every byte that isn't a space between pieces is in exactly one piece.
+pub fn chunks(text: str, max: u64) -> Vec<Span> requires max >= 16 {
+    let out: Vec<Span> = []
+    let open: Span = Span { begin: 0, end: 0 }
+    for s in sentences(text) {
+        if open.end > open.begin && s.end - open.begin <= max {
+            open = Span { begin: open.begin, end: s.end }
+            continue
+        }
+        if open.end > open.begin { out.push(open) }
+        let rest = s
+        while rest.end - rest.begin > max {
+            let cut = cut_point(text, rest.begin, rest.end, max)
+            if cut <= rest.begin || cut >= rest.end { break }
+            let head = trimmed(text, rest.begin, cut)
+            if head.end > head.begin { out.push(head) }
+            rest = trimmed(text, cut, rest.end)
+        }
+        open = rest
+    }
+    if open.end > open.begin { out.push(open) }
+    out
+}

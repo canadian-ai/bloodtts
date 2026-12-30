@@ -1,6 +1,7 @@
 # Notices
 
-BloodTTS is Canadian AI Solutions Inc.'s own code. It contains **no** third-party source, weights or voices.
+BloodTTS is © 2026 Canadian AI Solutions Inc., under the MIT licence ([LICENSE](LICENSE)). This repository contains
+**no** third-party source, weights or voices.
 It builds and links the projects below from their own repositories at pinned commits
 ([`pins/pins.lock.json`](pins/pins.lock.json)); each keeps its own licence.
 
@@ -17,7 +18,8 @@ Those cover ggml, llama.cpp, SentencePiece, Arm Optimized Routines, ICU, jieba, 
 Stock voices, if used, need credit: FLEURS (Google, CC BY 4.0) with FLoRes transcripts (Meta, CC BY-SA 4.0),
 VCTK Corpus 0.92 (University of Edinburgh, CC BY 4.0), Mozilla Common Voice (CC0 1.0).
 
-The files in `fixtures/stub/` are tones made by `scripts/make-stub-fixtures.py`. No model made them.
+`stub/neutts_stub.c` is BloodTTS's own stand-in for the engine: it makes tones and contains no Neuphonic code. The
+files in `fixtures/stub/` are tones too. No model made them.
 
 Full audit: [`docs/01-licensing-audit.md`](docs/01-licensing-audit.md).
 

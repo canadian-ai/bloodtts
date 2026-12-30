@@ -1,0 +1,83 @@
+namespace bloodtts.text
+
+fn piece(text: str, s: Span) -> str { text[s.begin..s.end].clone() }
+
+test "sentences end at . ! ? followed by a space or the end" {
+    let t = "Every industry has problems worth solving. You know the industry! Do we build it?  Yes."
+    let s = sentences(t)
+    assert s.len() == 4
+    assert piece(t, s[0]) == "Every industry has problems worth solving."
+    assert piece(t, s[1]) == "You know the industry!"
+    assert piece(t, s[2]) == "Do we build it?"
+    assert piece(t, s[3]) == "Yes."
+}
+
+test "abbreviations, initials, decimals and closing quotes don't split early" {
+    let t = "Dr. Roy met M. Tremblay at 3.5 p.m. on St. Laurent. J. Smith said \"go.\" Then we left."
+    let s = sentences(t)
+    assert s.len() == 3
+    assert piece(t, s[0]) == "Dr. Roy met M. Tremblay at 3.5 p.m. on St. Laurent."
+    assert piece(t, s[1]) == "J. Smith said \"go.\""
+    assert piece(t, s[2]) == "Then we left."
+}
+
+test "French punctuation with a space before the mark, and accents" {
+    let t = "Vous connaissez l'industrie ! Nous construisons le logiciel à Montréal. Ça coûte 5 $ ?"
+    let s = sentences(t)
+    assert s.len() == 3
+    assert piece(t, s[0]) == "Vous connaissez l'industrie !"
+    assert piece(t, s[1]) == "Nous construisons le logiciel à Montréal."
+    assert piece(t, s[2]) == "Ça coûte 5 $ ?"
+}
+
+test "a blank line ends a sentence, and text without a final mark is kept" {
+    let t = "A title\n\nFirst line. and a tail"
+    let s = sentences(t)
+    assert s.len() == 3
+    assert piece(t, s[0]) == "A title"
+    assert piece(t, s[2]) == "and a tail"
+}
+
+test "empty and blank text have no sentences" {
+    assert sentences("").len() == 0
+    assert sentences("  \n\n \t ").len() == 0
+    assert chunks("   ", 64).len() == 0
+}
+
+test "chunks hold whole sentences up to the limit" {
+    let t = "One two three. Four five six. Seven eight nine. Ten eleven twelve."
+    let c = chunks(t, 36)
+    assert c.len() == 2
+    assert piece(t, c[0]) == "One two three. Four five six."
+    assert piece(t, c[1]) == "Seven eight nine. Ten eleven twelve."
+}
+
+test "a sentence over the limit is cut at a clause, then at a space, never inside a word or a character" {
+    let t = "Nous avons commencé à Montréal, puis nous avons grandi à Québec, et enfin nous sommes arrivés à Vancouver où tout a changé."
+    let c = chunks(t, 48)
+    assert c.len() >= 3
+    let joined = ""
+    for s in c {
+        assert s.end - s.begin <= 48
+        assert t.is_char_boundary(s.begin) && t.is_char_boundary(s.end)
+        if !joined.is_empty() { joined.push(" ") }
+        joined.push(piece(t, s))
+    }
+    assert joined == t
+    assert piece(t, c[0]) == "Nous avons commencé à Montréal,"
+}
+
+test "every word of a long script lands in exactly one chunk" (seed: u64) {
+    let t = "Le 14 mars 2027, à Montréal, l'équipe a livré. It cost $1,250.50 that day! Was it worth it? Oui. "
+    let script = ""
+    for _i in 0..(seed + 3) { script.push(t) }
+    let max = 40 + seed * 17
+    let total: u64 = 0
+    let last: u64 = 0
+    for s in chunks(script, max) {
+        assert s.begin >= last && s.end > s.begin && s.end - s.begin <= max
+        total = total + piece(script, s).split(" ").len()
+        last = s.end
+    }
+    assert total == script.trim().split(" ").len()
+}

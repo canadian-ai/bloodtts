@@ -1,0 +1,16 @@
+Package {
+    name: "bloodtts"
+    entry: "bloodtts.main"
+    toolchain: "0.0.28"
+    ffi: Ffi {
+        symbols: ["btts_*"]
+        common: Link {
+            c_sources: ["backends/neutts/adapter/bloodtts_adapter.c"]
+            include_dirs: ["backends/neutts/adapter", "vendor/include"]
+            lib_dirs: ["vendor/lib"]
+            libs: ["neutts_all"]
+        }
+        linux: Link { libs: ["stdc++", "m", "pthread", "dl"] }
+        macos: Link { libs: ["c++"], frameworks: ["Accelerate", "Foundation", "CoreML"] }
+    }
+}

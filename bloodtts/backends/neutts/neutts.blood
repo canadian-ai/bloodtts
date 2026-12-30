@@ -1,0 +1,122 @@
+/// The NeuTTS Mini 1 backend: Neuphonic's library, unmodified, behind the C adapter in `adapter/`.
+/// The same code drives the stand-in engine, which says so in `info().stand_in`.
+namespace bloodtts.backends.neutts
+
+/// The adapter's C functions (`adapter/bloodtts_adapter.h`). Text is bytes with a length.
+extern service C {
+    fn version(mut out: [u8]) -> u64 = "btts_version"
+    fn is_stub() -> i32 = "btts_engine_is_stub"
+    fn error(mut out: [u8]) -> u64 = "btts_error"
+    fn open(backbone: [u8], decoder: [u8], data_dir: [u8], threads: i32) -> u64 = "btts_open"
+    fn close(model: u64) = "btts_close"
+    fn supports(model: u64, lang: [u8]) -> i32 = "btts_supports"
+    fn voice_open(model: u64, path: [u8], transcript: [u8], lang: [u8]) -> u64 = "btts_voice_open"
+    fn voice_close(voice: u64) = "btts_voice_close"
+    fn start(model: u64, voice: u64, text: [u8], lang: [u8], seed: u64, sentences: i32) -> u64 = "btts_start"
+    fn read(job: u64, mut out: [f32]) -> i64 = "btts_read"
+    fn cancel(job: u64) = "btts_cancel"
+    fn wait(job: u64) -> i32 = "btts_wait"
+    fn job_error(job: u64, mut out: [u8]) -> u64 = "btts_job_error"
+    fn samples(job: u64) -> i64 = "btts_samples"
+    fn cut_short(job: u64) -> i32 = "btts_cut_short"
+    fn first_audio_ms(job: u64) -> f64 = "btts_first_audio_ms"
+    fn total_ms(job: u64) -> f64 = "btts_total_ms"
+    fn word_count(job: u64) -> i32 = "btts_word_count"
+    fn word(job: u64, index: i32, mut text: [u8], mut start_s: f64, mut end_s: f64, mut src_begin: u64, mut src_end: u64) -> i64 = "btts_word"
+    fn free(job: u64) = "btts_free"
+    fn live(kind: i32) -> i32 = "btts_live"
+    fn quiet_pipes() = "btts_quiet_pipes"
+    fn peak_rss_kb() -> i64 = "btts_peak_rss_kb"
+}
+
+const DONE: i32 = 1
+const CANCELLED: i32 = 3
+
+fn text_of(buf: std.bytes.Bytes, n: u64) -> str {
+    std.text.from_utf8_lossy(buf.view_range(0, n))
+}
+
+fn last_error() -> str needs { C } {
+    let buf = std.bytes.Bytes.zeroed(512)
+    let n = C.error(mut buf.slice_mut(0, 512))
+    text_of(buf, n)
+}
+
+pub layer Live: bloodtts.engine.Backend needs { C } {
+    fn info() -> bloodtts.engine.Info {
+        let buf = std.bytes.Bytes.zeroed(128)
+        let n = C.version(mut buf.slice_mut(0, 128))
+        let stand_in = C.is_stub() != 0
+        bloodtts.engine.Info {
+            name: if stand_in { "stand-in (tones, not speech)" } else { "NeuTTS Mini 1 (Neuphonic)" }
+            version: text_of(buf, n)
+            licence: if stand_in { "none: no model" } else { "NeuTTS Open License v1.1" }
+            commercial_note: if stand_in { "not speech; never ship" } else { "commercial use only under US$1M annual revenue, company-wide" }
+            stand_in
+            sample_rate: 24000
+            max_call_seconds: 30
+            streaming: true
+            word_timings: true
+            cancellation: true
+            runs_on: "CPU"
+        }
+    }
+    fn open(backbone: str, decoder: str, data_dir: str, threads: i32) -> u64 fails { bloodtts.engine.SpeechError } {
+        let h = C.open(backbone, decoder, data_dir, threads)
+        if h == 0 { fail bloodtts.engine.SpeechError { what: last_error() } }
+        h
+    }
+    fn close(model: u64) { C.close(model) }
+    fn supports(model: u64, lang: str) -> bool { C.supports(model, lang) != 0 }
+    fn voice_open(model: u64, path: str, transcript: str, lang: str) -> u64 fails { bloodtts.engine.SpeechError } {
+        let h = C.voice_open(model, path, transcript, lang)
+        if h == 0 { fail bloodtts.engine.SpeechError { what: last_error() } }
+        h
+    }
+    fn voice_close(voice: u64) { C.voice_close(voice) }
+    fn start(model: u64, voice: u64, text: str, lang: str, seed: u64, by_sentence: bool) -> u64 fails { bloodtts.engine.SpeechError } {
+        let h = C.start(model, voice, text, lang, seed, if by_sentence { 1 } else { 0 })
+        if h == 0 { fail bloodtts.engine.SpeechError { what: last_error() } }
+        h
+    }
+    fn read(job: u64, mut out: [f32]) -> u64 {
+        let n = C.read(job, mut out)
+        if n > 0 { n.to_u64() } else { 0 }
+    }
+    fn cancel(job: u64) { C.cancel(job) }
+    fn finish(job: u64) -> bloodtts.engine.Ending fails { bloodtts.engine.SpeechError } {
+        let state = C.wait(job)
+        if state != DONE && state != CANCELLED {
+            let buf = std.bytes.Bytes.zeroed(512)
+            let n = C.job_error(job, mut buf.slice_mut(0, 512))
+            let what = text_of(buf, n)
+            C.free(job)
+            fail bloodtts.engine.SpeechError { what: if what.is_empty() { "the job handle is not open" } else { what } }
+        }
+        let words: Vec<bloodtts.engine.Word> = []
+        let count = C.word_count(job)
+        let buf = std.bytes.Bytes.zeroed(256)
+        let i: i32 = 0
+        while i < count {
+            let a: f64 = 0.0
+            let b: f64 = 0.0
+            let sb: u64 = 0
+            let se: u64 = 0
+            let n = C.word(job, i, mut buf.slice_mut(0, 256), mut a, mut b, mut sb, mut se)
+            if n < 0 { break }
+            words.push(bloodtts.engine.Word { text: text_of(buf, n.to_u64()), start_s: a, end_s: b, src_begin: sb, src_end: se })
+            i = i + 1
+        }
+        let samples = C.samples(job)
+        let ending = bloodtts.engine.Ending {
+            words
+            samples: if samples > 0 { samples.to_u64() } else { 0 }
+            cut_short: C.cut_short(job) > 0
+            cancelled: state == CANCELLED
+            first_audio_ms: C.first_audio_ms(job)
+            total_ms: C.total_ms(job)
+        }
+        C.free(job)
+        ending
+    }
+}

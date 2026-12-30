@@ -1,0 +1,32 @@
+# Task 02 test record, 2026-12-30T13:45:50Z, on the machine in evidence/01/environment.txt
+# Blood: blood 0.0.28 (#de7e0ab5, store vintage #b6a0044a)
+
+## scripts/build.sh --engine real   (Neuphonic's library linked; no weights on this machine)
+== adapter test (real engine)
+skipped: no weights (set BLOODTTS_MODELS=<folder>)
+== blood build (real engine)
+9934544 bytes  /home/claude/bloodtts/dist/bloodtts
+== blood test
+ok listed=0 picked=17 executed=17 passed=17 failed=0 skipped=0 refused=0
+== end-to-end
+14 passed, 0 failed; the cases that speak were SKIPPED: no weights (set BLOODTTS_MODELS)
+version: bloodtts 0.1.0 (engine: NeuTTS Mini 1 (Neuphonic), 2.1.0)
+links:   libm.so.6 libstdc++.so.6 libgcc_s.so.1 libc.so.6 
+
+## scripts/build.sh --engine stub   (stand-in engine: tones, not speech)
+== adapter test (stub engine)
+125 checks, 0 failed
+== blood build (stub engine)
+410440 bytes  /home/claude/bloodtts/dist/bloodtts
+== blood test
+ok listed=0 picked=17 executed=17 passed=17 failed=0 skipped=0 refused=0
+== end-to-end
+50 passed, 0 failed
+
+## adapter test under AddressSanitizer and UndefinedBehaviorSanitizer (gcc), stand-in engine
+engine: 2.1.0-stub (BloodTTS stand-in: tones, not speech) (stand-in)
+125 checks, 0 failed
+
+## tests/npm-smoke.sh   (stand-in engine)
+pack: canadian-ai-bloodtts-0.1.0.tgz, 221468 bytes; unpacked: 460 KB; dependencies: 0
+36 passed, 0 failed
