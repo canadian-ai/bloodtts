@@ -50,6 +50,8 @@ if [[ "$ENGINE" == stub ]]; then
 else
     BUILD="$WORK/build"
     [[ -f "$BUILD/libneutts.a" ]] || die "no $BUILD/libneutts.a: run scripts/repro-upstream.sh first"
+    # Blood links with the system's cc unless told otherwise, and an old GCC's C++ library can't link NeuTTS.
+    export BLOOD_CC="${BLOOD_CC:-$CC_BIN}"
     # One archive from upstream's static libraries (libneutts, ggml, ICU), so the program links a single name.
     if [[ "$(uname -s)" == Darwin ]]; then
         libtool -static -o "$VENDOR/lib/libneutts_all.a" $(find "$BUILD" -name '*.a' | sort)

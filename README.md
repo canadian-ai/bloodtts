@@ -34,7 +34,9 @@ You download the model yourself: accept the terms at
 `get_models.sh`.
 
 ```sh
-export BLOODTTS_MODELS=~/neutts-models BLOODTTS_VOICES=<neutts>/neutts/voices
+export BLOODTTS_MODELS=~/neutts-models                       # where you put the two model files
+export BLOODTTS_VOICES=../bloodtts-work/neutts/neutts/voices  # the build above made these two
+export BLOODTTS_DATA=../bloodtts-work/build/neutts-data
 dist/bloodtts speak  --text "You know the industry. We build the software." --out hello
 dist/bloodtts render --script examples/script.fr.txt --lang fr --out-dir out/fr
 ```
