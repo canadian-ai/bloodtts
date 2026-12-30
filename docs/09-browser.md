@@ -41,7 +41,12 @@ The first build took more than twice as long as the speech it made (2.1 on four 
 
 The rounding does differ from the native engine's, so the browser's audio is not byte for byte the program's.
 
-### Before it goes live
+### What was checked
+
+In Chrome 146, by driving the page: loading the model by download and by choosing the two files, speaking in both languages,
+words lighting up in place (quotation marks, a dash, "Dr." and "$12.50" included), stopping (0.2 s), empty and wordless
+text, speaking again after an error, a 500-pixel-wide window, and that no request leaves the page's own address. The console
+stayed clean under the security headers in `vercel.json`. Not checked: Safari, Firefox, a real phone.### Before it goes live
 
 The page works, and it is **not live**. What decides it is question U4 in the [licensing audit](01-licensing-audit.md): whether CAI may pass Neuphonic's gated weights on to visitors. There are two builds:
 

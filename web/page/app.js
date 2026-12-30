@@ -4,18 +4,18 @@ const T = {
   en: {load: 'Load the voice, 79 MB', loading: 'Loading', opening: 'Opening', speak: 'Speak', making: 'Stop', stop: 'Stop', start: 'The model downloads once, then stays in this browser. Nothing you type is sent anywhere.', ready: (t) => `Ready, on ${t} thread${t > 1 ? 's' : ''} of your own processor. Change the line, then press Speak.`,
     made: (s, took) => `${s} s of speech, made in ${took} s on this device.`, line: 'Type a line. Your own computer reads it out loud.', wav: 'Audio', srt: 'Subtitles', json: 'Word times', empty: 'Type something first.',
     old: 'This browser can’t run it here: it needs WebAssembly threads and an isolated page. A current Chrome, Edge, Firefox or Safari will do.', lost: 'It stopped working and has to be loaded again.',
-    own: 'This page doesn’t hand out the model. Accept Neuphonic’s terms at huggingface.co/neuphonic/neutts-mini-1, download neutts-backbone-q8_0.gguf and neutts-decoder-q8_0.gguf, then choose both files here. They stay on your computer.', pick: 'Choose the two model files', two: 'Choose both files: the backbone and the decoder.',
+    own: 'This page doesn’t hand out the model. Accept Neuphonic’s terms at {}, download neutts-backbone-q8_0.gguf and neutts-decoder-q8_0.gguf, then choose both files here. They stay on your computer.', pick: 'Choose the two model files', two: 'Choose both files: the backbone and the decoder.',
     foot: 'Early, with limited environment testing. Speaks with NeuTTS Mini 1 by Neuphonic, under its own licence: commercial use only under US$1M in yearly revenue. Voice data: VCTK and FLEURS (CC BY 4.0). Made by Canadian AI, a private company not associated with the Government of Canada.', lic: 'Licences and credits'},
   fr: {load: 'Charger la voix, 79 Mo', loading: 'Chargement', opening: 'Ouverture', speak: 'Lire', making: 'Arrêter', stop: 'Arrêter', start: 'Le modèle se télécharge une seule fois, puis reste dans ce navigateur. Rien de ce que vous écrivez n’est envoyé.', ready: (t) => `Prêt, sur ${t} fil${t > 1 ? 's' : ''} de votre propre processeur. Changez la phrase, puis appuyez sur Lire.`,
     made: (s, took) => `${s} s de parole, en ${took} s sur cet appareil.`.replace(/(\d)\.(\d)/g, '$1,$2'), line: 'Écrivez une phrase. Votre ordinateur la lit à voix haute.', wav: 'Audio', srt: 'Sous-titres', json: 'Temps des mots', empty: 'Écrivez d’abord quelque chose.',
     old: 'Ce navigateur ne peut pas l’exécuter ici : il faut les fils WebAssembly et une page isolée. Une version récente de Chrome, Edge, Firefox ou Safari convient.', lost: 'Le programme s’est arrêté et doit être rechargé.',
-    own: 'Cette page ne distribue pas le modèle. Acceptez les conditions de Neuphonic sur huggingface.co/neuphonic/neutts-mini-1, téléchargez neutts-backbone-q8_0.gguf et neutts-decoder-q8_0.gguf, puis choisissez les deux fichiers ici. Ils restent sur votre ordinateur.', pick: 'Choisir les deux fichiers du modèle', two: 'Choisissez les deux fichiers : backbone et decoder.',
+    own: 'Cette page ne distribue pas le modèle. Acceptez les conditions de Neuphonic sur {}, téléchargez neutts-backbone-q8_0.gguf et neutts-decoder-q8_0.gguf, puis choisissez les deux fichiers ici. Ils restent sur votre ordinateur.', pick: 'Choisir les deux fichiers du modèle', two: 'Choisissez les deux fichiers : backbone et decoder.',
     foot: 'Version préliminaire, testée dans un nombre limité d’environnements. Parle avec NeuTTS Mini 1 de Neuphonic, sous sa propre licence : usage commercial seulement sous 1 M$ US de revenus annuels. Données vocales : VCTK et FLEURS (CC BY 4.0). Fait par Canadian AI, une entreprise privée sans lien avec le gouvernement du Canada.', lic: 'Licences et crédits'},
 };
 let lang = navigator.language?.startsWith('fr') ? 'fr' : 'en', state = 'cold', worker, voices = {}, flag, assets, audio, playing, bars = [], chosen;
 const BYTES = 78536544, say = (s, bad = false) => { note.textContent = s; note.classList.toggle('bad', bad); };
 const label = (s, part = 0) => { go.querySelector('span').textContent = s; go.querySelector('i').style.transform = `scaleX(${part})`; };
-const set = (s) => { state = s; const t = T[lang]; go.disabled = s === 'loading' || s === 'opening' || (s === 'cold' && !assets?.model && !chosen); $('voice').disabled = s !== 'ready'; label({cold: t.load, loading: t.loading, opening: t.opening, ready: t.speak, making: t.making, playing: t.stop}[s]); };
+const set = (s) => { state = s; const t = T[lang]; go.disabled = s === 'loading' || s === 'opening'; go.hidden = s === 'cold' && !assets?.model && !chosen; $('voice').disabled = s !== 'ready'; label({cold: t.load, loading: t.loading, opening: t.opening, ready: t.speak, making: t.making, playing: t.stop}[s]); };
 
 const draw = (now = Infinity) => {
   const r = devicePixelRatio || 1, w = wave.width = wave.clientWidth * r, h = wave.height = wave.clientHeight * r, c = wave.getContext('2d'), n = Math.max(24, Math.floor(wave.clientWidth / 14)), step = w / n;
@@ -51,7 +51,7 @@ const boot = () => {
     if (d.type === 'ready') { voices = d.voices; fillVoices(); say(t.ready(d.threads)); set('ready'); window.bloodtts = {loadMs: d.ms, threads: d.threads}; }
     if (d.type === 'pcm') { loudness(new Int16Array(d.pcm.buffer, d.pcm.byteOffset, d.pcm.byteLength >> 1)); draw(); }
     if (d.type === 'spoken') { window.bloodtts = {...window.bloodtts, last: d.words}; if (d.stopped) return set('ready'); offer(d); const w = d.words; say(t.made(w.seconds.toFixed(1), (w.total_ms / 1000).toFixed(1))); bars = []; loudness(new Int16Array(d.wav.buffer, 44)); play(d); }
-    if (d.type === 'problem') { say(d.what, true); if (d.fatal) { say(`${d.what}. ${t.lost}`, true); set('cold'); } else set('ready'); }
+    if (d.type === 'problem') { say(/no words?\b/.test(d.what) ? t.empty : d.what, true); if (d.fatal) { say(`${d.what}. ${t.lost}`, true); set('cold'); } else set('ready'); }
   };
 };
 const fillVoices = () => { const v = $('voice'); v.replaceChildren(...Object.entries(voices).filter(([, x]) => x.language === lang).map(([k]) => new Option(k[0].toUpperCase() + k.slice(1), k))); v.hidden = v.options.length < 2; };
@@ -68,7 +68,7 @@ $('pick').onchange = (e) => { const f = [...e.target.files], backbone = f.find((
 text.oninput = () => { if (playing) halt(); };
 const speakIn = (l) => {
   const same = Object.values(T).some((t) => t.line === text.value) || !text.value; lang = l; document.documentElement.lang = l; if (playing) halt();
-  document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l)); document.querySelectorAll('[data-t]').forEach((x) => { x.textContent = T[l][x.dataset.t]; });
+  document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === l)); document.querySelectorAll('[data-t]').forEach((x) => { const [a, b] = T[l][x.dataset.t].split('{}'); x.textContent = a; if (b) x.append(Object.assign(document.createElement('a'), {textContent: 'huggingface.co', href: 'https://huggingface.co/neuphonic/neutts-mini-1', target: '_blank', rel: 'noopener'}), b); });
   if (same) text.value = T[l].line; text.lang = l; $('files').replaceChildren(); fillVoices(); set(state); if (state === 'cold') say(assets?.model ? T[l].start : ''); 
 };
 document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => speakIn(b.dataset.lang); });
