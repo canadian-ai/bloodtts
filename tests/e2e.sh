@@ -139,5 +139,10 @@ else
     echo "note: can't remove the network here (unshare), so the offline case was not run"
 fi
 
+# The open-model pipe, as a voice agent drives it.
+if [[ -n "$MODELS" ]]; then
+    TMPDIR="$OUT" BLOODTTS_STUB_RTF=0.2 python3 "$HERE/tests/pipe_test.py" "$BIN" > "$OUT/pipe" 2>&1 && ok || bad "bloodtts pipe: $(cat "$OUT/pipe")"
+fi
+
 echo "$pass passed, $fail failed"
 exit $((fail > 0))
