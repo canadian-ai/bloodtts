@@ -111,6 +111,8 @@ first: French read the letters by their French names, so the script now spells i
 - **Nobody has listened.** The agent that ran this cannot hear. The transcripts above are a machine's
   opinion of the words, not of the voice: accent, rhythm and whether Montréal sounds right to a Quebecer need a
   person. The model has one French tag and no Canadian French voice.
+- **Editing time in CAI Motion was not measured.** The brief ties the decision to it, and it needs a person making a film both
+  ways. What is known: captions come from the same pass as the voice, with no aligning step.
 - **Pocket TTS was not run.** The brief asked for it, so this is a gap, not a result.
 - **How BloodTTS sounds next to Kokoro.** Its cost is measured below; its sound is for a person to compare.
 - **One machine.** No Mac, no older processor, no GPU.

@@ -1,7 +1,7 @@
 # 06 · CLI, npm launcher, localhost endpoint and MCP
 
 Task `m179wycmg24kh7tar5v6jzw65s8n2e39`. **Staged, not published.** The brief makes this task conditional on a
-positive decision in task 04, which has not been made; it was built so the decision is not waiting on it.
+positive decision in task 04, which is now "go" ([04-benchmarks.md](04-benchmarks.md)). Publishing still waits for the founder.
 `npm/package.json` is `"private": true`, so `npm publish` refuses it.
 
 ## What is staged
