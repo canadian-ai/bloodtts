@@ -23,6 +23,7 @@ WORK="$(cd "$WORK" && pwd)"; WEB="$HERE/dist/web"
 LLVM="${LLVM:-$WORK/emsdk/upstream/bin}"   # emsdk's own Clang and wasm-ld
 [[ -x "$LLVM/clang" && -x "$LLVM/wasm-ld" ]] || { echo "build-web.sh: needs clang and wasm-ld: set LLVM=<folder>" >&2; exit 1; }
 export BLOOD_CC="$LLVM/clang" BLOOD_WASM_LD="$LLVM/wasm-ld"
+rm -rf "$WEB"   # so nothing from an earlier build is published
 mkdir -p "$WEB/voices" "$WEB/data" "$PKG/src"
 cp "$HERE/web/blood/package.blood" "$PKG/"; cp "$HERE/web/blood/web.blood" "$HERE/bloodtts/backends/neutts/neutts.blood" "$PKG/src/"
 for m in audio captions engine streaming text; do cp "$HERE/bloodtts/src/$m/$m.blood" "$PKG/src/"; done

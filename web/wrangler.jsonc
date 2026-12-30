@@ -1,0 +1,14 @@
+{
+  // The demo page at https://blood-tts.canadian-ai.ca: files only, no code of ours on the server.
+  // Build with scripts/build-web.sh, then from this folder: wrangler deploy
+  // Cost: requests for static files are free and unlimited, and bandwidth is not charged. Keep it that way: adding a
+  // "main" script with run_worker_first, or turning on "cache", makes every request a billed one.
+  // The headers it needs are in page/_headers. Visits are counted by Cloudflare itself; the page sends nothing.
+  "name": "blood-tts",
+  "account_id": "3eef6cc1ae5c76f1d23ce9d58e0d229d",
+  "compatibility_date": "2026-12-04",
+  "assets": { "directory": "../dist/web" },
+  "routes": [{ "pattern": "blood-tts.canadian-ai.ca", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
