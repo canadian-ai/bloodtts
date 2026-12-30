@@ -40,7 +40,7 @@
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--pearl); color: var(--void); font: 400 16px/1.5 var(--sans); -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); gap: 24px; }
-header, footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+header, footer > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 h1 { font: 700 22px/1.2 var(--serif); letter-spacing: -0.01em; }
 main { width: 100%; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
 button, select, .file { font: 600 16px/1 var(--sans); min-height: 48px; padding: 0 20px; border: 2px solid var(--void); border-radius: 0; background: transparent; color: var(--void); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -63,8 +63,10 @@ button[disabled] { cursor: default; opacity: .5; }
 #note { font: 400 14px/1.6 var(--mono); color: var(--soft); min-height: 3.2em; } #note.bad { color: #a3271c; }
 #files:empty, [hidden] { display: none !important; } #files a { color: var(--void); min-height: 44px; display: inline-flex; align-items: center; }
 #own { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 20px; max-width: 68ch; } #terms { font-size: 14px; color: var(--soft); margin-top: -12px; } #terms a, #own a, footer a { color: var(--emerald); } .file { display: inline-flex; align-items: center; } .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .file:focus-within { outline: 3px solid var(--emerald); outline-offset: 3px; }
-footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line); padding-top: 16px; } footer p { max-width: 86ch; } footer a { min-height: 44px; display: inline-flex; align-items: center; }
-@media (max-width: 640px) { .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #voice { flex: 1; } #wave { height: 64px; } }
+footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line); padding-top: 16px; display: grid; gap: 8px; }
+footer .by { font-size: 15px; color: var(--void); justify-content: flex-start; gap: 0 12px; } .by > a { margin-left: auto; }
+.mark { width: 22px; height: 22px; background: currentColor; -webkit-mask: url(favicon.svg) center / contain no-repeat; mask: url(favicon.svg) center / contain no-repeat; } /* a mask, so the logo stays dark on this light page in dark mode */ footer p { max-width: 86ch; } footer a { min-height: 44px; display: inline-flex; align-items: center; }
+@media (max-width: 640px) { footer .by { font-size: 14px; } .by p { flex: 1; } .by > a { margin-left: 0; flex-basis: 100%; } .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #voice { flex: 1; } #wave { height: 64px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -78,7 +80,10 @@ footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line);
   <p id="terms" data-t="terms" hidden></p>
   <section id="own" hidden><p data-t="own"></p><div class="row"><label class="file"><input type="file" id="pick" multiple accept=".gguf"><span data-t="pick"></span></label></div></section>
 </main>
-<footer><p data-t="foot"></p><a href="licences.txt" data-t="lic"></a></footer>
+<footer>
+  <div class="by"><span class="mark" aria-hidden="true"></span><p data-t="built"></p><a href="https://open.canadian-ai.ca/" target="_blank" rel="noopener" data-t="open"></a></div>
+  <div><p data-t="foot"></p><a href="licences.txt" data-t="lic"></a></div>
+</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>
