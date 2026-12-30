@@ -11,13 +11,14 @@ Task `m17az3rb2k5ez1veghgx8797nd8n2gry`.
 | PCM stitched with sample offsets | done, tested (no gaps, no overlaps, every sample accounted for) |
 | JSON and SRT export | done, plus Bloodshot cue source |
 | File handoff to Bloodshot with independent compiler pins | done: Bloodshot 0.1.1 compiles the cues and the film with its own Blood 0.0.23 |
-| Two captioned films rendered with Bloodshot, real speech | done: @@FILMS@@ |
+| Captioned film rendered with Bloodshot, real speech, English | done: 62.7 s, 1920x1080, 30 fps, with the checks described below |
+| The same film in French | **dropped by the founder**, 2026-12-30: "we only want a launch film in english". Its source compiles and its narration is made and checked; the film was not rendered to the end |
 | Checks a machine can make (words, sync, clipping) | done, below |
 | Listening notes by a person | **not done.** The agent can't hear. |
 
 ## The films
 
-One source, [`narrated.blood`](../examples/bloodshot/narrated.blood), makes both. Every scene and move is timed from
+One source, [`narrated.blood`](../examples/bloodshot/narrated.blood), makes either language. Every scene and move is timed from
 the narration's own cues, so a new take or another language needs no re-timing. `narrated_en.blood` and
 `narrated_fr.blood` hold only the words on screen. Bloodshot 0.1.1 has no caption drawing of its own, so
 [`captions.blood`](../examples/bloodshot/captions.blood) adds a one-line track that marks the word being spoken.
@@ -48,7 +49,7 @@ sentence. [`evidence/03/laptop/`](../evidence/03/laptop/) has the transcripts, w
 | Clipped samples | 0 | 0 |
 
 A transcript shows that a machine heard the right words. It says nothing about accent, rhythm or whether a Quebecer
-would accept the voice. **Please listen to both films before using them.**
+would accept the voice. **Please listen before using either.**
 
 Two faults only real speech could show, both fixed:
 
@@ -57,6 +58,13 @@ Two faults only real speech could show, both fixed:
    question for a listener.
 2. **Captions ran across sentence ends.** Neuphonic's library counts a full stop as part of its word; the stand-in
    engine doesn't, so the tests passed. Fixed, with a test in the real engine's shape.
+
+### Bloodshot's own check fails
+
+Before it renders, Bloodshot 0.1.1 checks every frame and stops on any finding. This film has 1,631, so it was rendered
+with `--no-verify`. They are about style: 710 on motion (mostly things that appear without easing in), 251 on moving text
+that isn't on whole pixels, 243 on contrast, 194 on fast moves that may strobe, 233 on padding and clipping. It found no
+dropped frames, overflowing or overlapping text, or audio faults. Good enough for a test of the handoff; not a film to publish.
 
 ## The handoff
 

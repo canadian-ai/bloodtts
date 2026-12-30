@@ -26,6 +26,9 @@ Yes, each measured on one laptop (AMD Ryzen 7 4800H, 4 threads, no GPU):
 - next to Kokoro on ONNX Runtime, on the same laptop and sentences, it takes about a quarter of the processor time and
   starts speaking in 0.06 s where Kokoro takes 1.7 s ([how](09-browser.md#beside-kokoro)): say "costs less to run", never
   "sounds better", and say that Kokoro has no limit on commercial use;
+- two hours of narration a month costs US$220 a year on ElevenLabs' Creator plan, billed yearly (US$60 for 30 minutes, US$990
+  for ten hours; their price page, 2026-12-30), and nothing with BloodTTS under US$1M in yearly revenue: check the prices
+  again on the day, and say it compares cost, not sound;
 - one command makes the audio, the word times and the subtitles; it runs offline; telemetry is compiled out; our code
   is MIT.
 
@@ -43,14 +46,14 @@ licence stops at US$1M annual revenue).
 > pass, with no cloud service and no second model to line the captions up. It is written in Blood and speaks
 > with Neuphonic's NeuTTS Mini 1.
 
-Then: the one command; the two example films; the benchmark table with machine and method; "when not to use
+Then: the one command; the launch film; the benchmark table with machine and method; "when not to use
 it"; licences and credits; CAI Voice.
 
 ## Draft post outline
 
 1. **The problem.** A captioned explainer in two languages means a voice service, an aligner and an afternoon of
    nudging subtitles. Show one caption arriving late.
-2. **Try it.** `bloodtts render --script story.txt --lang en --out-dir out`, then the French example. The reader hears
+2. **Try it.** `bloodtts render --script story.txt --lang en --out-dir out`, then the launch film. The reader hears
    it and sees the words light up.
 3. **How it works.** Script, pieces, engine, stitched audio, words with byte ranges, cues. One diagram.
 4. **Numbers.** The table from [04-benchmarks.md](04-benchmarks.md), against upstream's C on the same inputs, with the
@@ -91,10 +94,9 @@ it is.
 
 | Time | Shot |
 | --- | --- |
-| 0 to 5 s | Terminal. The script file, six lines of French, on screen. |
+| 0 to 5 s | Terminal. The script file, six lines, on screen. |
 | 5 to 12 s | Run the one command. The summary line appears: seconds of audio, words, time taken. Real numbers. |
-| 12 to 30 s | The film plays with sound: captions in sync, the active word lit. |
-| 30 to 38 s | Same command with `--lang en`. Cut to the English film. |
+| 12 to 38 s | A captioned film made from it plays with sound: captions in sync, the active word lit. |
 | 38 to 45 s | Machine spec on screen, the repo address, "runs offline". |
 
 Record on the machine named in the benchmarks, with the network off, in one take.
@@ -135,10 +137,11 @@ Targets are deliberately left blank until there is a baseline: a first month's n
 
 ## Before any of this goes out
 
-1. The founder listens to both narrations and the film, and approves the post.
+1. The founder watches the launch film with sound and approves it and the post.
 2. The repository is made public. It is private today, so the film's address leads nowhere.
 3. Answers to U1 to U4 and U7 (the name) in the licensing audit.
 4. A consented CAI voice in both languages, or a decision to launch with the stock voices.
 5. Neuphonic's licence and notices packed with any binary.
+6. ElevenLabs' written permission for its name on the savings card, or the card without the name.
 
 Trial and adoption can only be measured after that. The funnel above is the plan, not a result.
