@@ -63,11 +63,11 @@ const call = (name, ...args) => {
  *  ticked "Save locally" (`save`). `file` says how many parts
  *  the server split it into and what the whole must hash to; a server that has it in one piece gives no `file`. */
 const fetchModel = async (url, name, onBytes, file, save) => {
-  const cache = await caches.open('bloodtts-model-1').catch(() => null), hit = await cache?.match(url);
+  const has = await caches.has('bloodtts-model-1').catch(() => null), cache = has || (save && has === false) ? await caches.open('bloodtts-model-1').catch(() => null) : null, hit = await cache?.match(url);
   if (hit && !(file && +hit.headers.get('content-length') !== file.bytes)) { const b = new Uint8Array(await hit.arrayBuffer()); onBytes(b.length); return b; }
   const parts = [];
   for (const from of file ? Array.from({length: file.parts}, (_, i) => `${url}.part${i}`) : [url]) {
-    const res = await fetch(from, cache ? {cache: 'no-store'} : {}); if (!res.ok) throw new Error(`couldn't download ${name} (${res.status})`); // the only copy that stays is ours
+    const res = await fetch(from, has === null ? {} : {cache: 'no-store'}); if (!res.ok) throw new Error(`couldn't download ${name} (${res.status})`); // the only copy that stays is ours
     for (const r = res.body.getReader(); ;) { const {done, value} = await r.read(); if (done) break; parts.push(value); onBytes(value.length); }
   }
   const blob = new Blob(parts), bytes = new Uint8Array(await blob.arrayBuffer());

@@ -5,7 +5,8 @@
 [![Type a line. Your own computer reads it out loud.](web/page/og-image.png)](https://blood-tts.canadian-ai.ca)
 
 Type a line in English or French and hear it. The first visit downloads the voice (79 MB), and then your own computer
-does the work: nothing you type is sent anywhere.
+does the work: nothing you type is sent anywhere. **Get the offline app**, on the same page, installs it in a window of its
+own with the voice saved, and it works with no internet.
 
 There is also a command-line program. It reads a script and writes the audio, word-level timings and subtitles in one pass.
 It is written in [Blood](https://github.com/anomalyco/blood) and speaks with Neuphonic's
