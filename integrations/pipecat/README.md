@@ -1,6 +1,6 @@
 # pipecat-bloodtts
 
-[BloodTTS](../../README.md) as a [Pipecat](https://github.com/pipecat-ai/pipecat) speech service: English and French, on the machine the bot runs on, with a time for every word.
+[BloodTTS](../../README.md) as a [Pipecat](https://github.com/pipecat-ai/pipecat) speech service: English, French, Spanish and Turkish, on the machine the bot runs on, with a time for every word.
 
 ```python
 from pipecat.transcriptions.language import Language

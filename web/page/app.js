@@ -142,7 +142,7 @@ const keepMine = async ({id, mtv, remarks}) => {
   fillVoices(id); set('ready'); clone.done(); modes.hide(); say(`${t.cloned(name)}${word ? ` ${t.remarks[word]}` : ''}`);
 };
 $('voice').onchange = () => { $('forget').hidden = !mine[$('voice').value]; };
-$('forget').onclick = async () => { const id = $('voice').value, name = nameOf(id); delete mine[id]; worker?.postMessage({type: 'own', id}); await caches.open(MINE).then((c) => c.delete(at(id))).catch(() => {}); fillVoices(); say(T[lang].forgotten(name)); $('globe').focus(); };
+$('forget').onclick = async () => { const id = $('voice').value, name = nameOf(id); delete mine[id]; worker?.postMessage({type: 'own', id}); fillVoices(); $('globe').focus(); await caches.open(MINE).then((c) => c.delete(at(id))).catch(() => {}); say(T[lang].forgotten(name)); };
 const clone = (() => {
   let clip = null, rec = null, tape = null, raf = 0, l = 'en', script = '';
   const tell = (s, bad = false) => { $('told').textContent = s; $('told').classList.toggle('bad', bad); };
@@ -176,6 +176,7 @@ const clone = (() => {
     cloning = {voice: {name: $('called').value.trim() || t.mine, language: l, transcript, keep: $('keepVoice').checked}, step: (s, part) => { $('makeLabel').textContent = part < 1 ? `${s} ${Math.min(99, Math.round(part * 100))}%` : s; $('make').querySelector('i').style.transform = `scaleX(${part})`; }, fail: (s) => { busy(false); tell(s, true); }};
     cloning.step(t.loading, 0); request('clone', need, {id, samples: clip.samples, rate: clip.rate, transcript, language: l});
   };
+  $('right').onchange = () => { if ($('told').classList.contains('bad')) tell(''); };
   const busy = (on) => { $('form').querySelectorAll('button, input, textarea').forEach((x) => { x.disabled = on; }); $('form').setAttribute('aria-busy', on); $('make').querySelector('i').style.transform = 'scaleX(0)'; paint(); };
   return {leave: () => { stop(); quiet(); paint(); }, done: () => { clip = null; busy(false); tell(''); $('right').checked = false; $('called').value = ''; $('script').value = script; },
     speakIn: (to) => { const old = script; l = to; script = SAY[to].read; if (!$('script').value || $('script').value === old) { $('script').value = script; $('script').lang = to; } $('called').placeholder = T[to].mine; tell(''); paint(); }};

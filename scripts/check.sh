@@ -18,7 +18,7 @@ step "no gated assets"
 scripts/check-no-gated-assets.sh
 
 step "pins"
-jq -e '[.blood.commit, .bloodshot.commit, .neutts.commit, .neutts.build_deps.ggml.commit, .models.revision]
+jq -e '[.blood.commit, .bloodshot.commit, .neutts.commit, .neutts.build_deps.ggml.commit, .models.revision, .turkish.revision]
        | all(test("^[0-9a-f]{40}$"))' pins/pins.lock.json > /dev/null || { echo "a pin is not a full commit hash" >&2; exit 1; }
 jq -r '"blood \(.blood.tag) \(.blood.commit[0:10])  bloodshot \(.bloodshot.tag) \(.bloodshot.commit[0:10]) (Blood \(.bloodshot.compiler.blood_toolchain))  neutts \(.neutts.tag) \(.neutts.commit[0:10])  models: \(.models.sha256.status)"' pins/pins.lock.json
 

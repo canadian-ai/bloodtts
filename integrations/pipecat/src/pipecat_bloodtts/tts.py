@@ -23,6 +23,7 @@ from pipecat.transcriptions.language import Language, resolve_language
 LANGUAGES = {
     Language.EN: "en", Language.EN_CA: "en", Language.EN_US: "en", Language.EN_GB: "en",
     Language.FR: "fr", Language.FR_CA: "fr", Language.FR_FR: "fr",
+    Language.ES: "es", Language.ES_ES: "es", Language.ES_MX: "es", Language.ES_US: "es", Language.TR: "tr", Language.TR_TR: "tr",
 }  # fmt: skip
 
 
@@ -113,7 +114,7 @@ class _Pipe:
 
 @dataclass
 class BloodTTSSettings(TTSSettings):
-    """Settings for BloodTTSService. `voice` is a name in the voices folder; `language` is English or French."""
+    """Settings for BloodTTSService. `voice` is a name in the voices folder; `language` is English, French, Spanish or Turkish."""
 
 
 class BloodTTSService(TTSService):

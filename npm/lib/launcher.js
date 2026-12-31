@@ -252,8 +252,8 @@ const TOOLS = [
     inputSchema: { type: 'object', required: ['text', 'out_dir'], properties: {
       text: { type: 'string', description: `The text to speak, at most ${LIMITS.textBytes} bytes.` },
       out_dir: { type: 'string', description: 'An absolute folder to write into. It is created if missing.' },
-      lang: { type: 'string', description: 'Language code: en or fr. Default en.' },
-      voice: { type: 'string', description: 'A voice name from the voices folder. Default: arthur (en), camille (fr).' },
+      lang: { type: 'string', description: 'Language code: en, fr, es or tr (Turkish needs a model of its own). Default en.' },
+      voice: { type: 'string', description: 'A voice name from the voices folder. Default: arthur (en), camille (fr), javier (es), elif (tr).' },
       seed: { type: 'integer', description: 'The same seed gives the same audio on the same machine. Default 1.' } } } },
   { name: 'info', description: 'The speech engine in use: its version, limits, licence and whether it is the test stand-in.',
     inputSchema: { type: 'object', properties: {} } },
