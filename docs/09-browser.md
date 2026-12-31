@@ -27,7 +27,7 @@ It needs WebAssembly SIMD and threads, so the server must send the two isolation
 
 ### The globe: languages and your own voice
 
-The globe grows into a screen of cards, one for each language and one for **Clone a voice**, which grows into its own form.
+The globe grows into a screen of cards, one for each language and one for **Clone a voice**, which grows to fill the whole page.
 The motion is our [card to screen](https://brand.canadian-ai.ca/r/cai-ref-card-to-screen.json) reference, written without
 React in [`morph.js`](../web/page/morph.js): it can be dragged down or turned round halfway, Escape goes back a step, and with
 reduced motion it just appears. Each card says which voices it has and how much is left to download.
