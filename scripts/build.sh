@@ -4,7 +4,7 @@
 #   scripts/build.sh [--engine stub|real] [--work <folder>] [--no-test]
 #
 # --engine stub (default): links the stand-in engine (stub/neutts_stub.c). No weights needed. Output is tones.
-# --engine real: links Neuphonic's library, which scripts/repro-upstream.sh must have built in the work folder.
+# --engine real: links Neuphonic's library with Turkish added, which scripts/build-engine.sh must have built.
 #
 # Needs Blood 0.0.28 on PATH (pins/pins.lock.json), a C compiler, git and jq. It writes:
 #   bloodtts/vendor/        the engine library and upstream's header for this build (not committed)
@@ -43,13 +43,14 @@ if [[ "$ENGINE" == stub ]]; then
     "$CC_BIN" -O2 -std=c11 -Wall -Wextra -Werror -fPIC -I"$VENDOR/include" -c "$HERE/stub/neutts_stub.c" -o "$VENDOR/neutts_stub.o"
     ar rcs "$VENDOR/lib/libneutts_all.a" "$VENDOR/neutts_stub.o"
     MODELS="$WORK/stub-models"; mkdir -p "$MODELS"
-    for f in neutts-backbone-q8_0.gguf neutts-decoder-q8_0.gguf; do
+    mkdir -p "$MODELS/turkish"
+    for f in neutts-backbone-q8_0.gguf neutts-decoder-q8_0.gguf neutts-voice-encoder-q8_0.gguf turkish/neutts-backbone-q8_0.gguf; do
         printf 'BLOODTTS-STUB-MODEL\nNot a model. A stand-in file for the BloodTTS stub engine.\n' > "$MODELS/$f"
     done
     DATA="$WORK/stub-models"
 else
-    BUILD="$WORK/build"
-    [[ -f "$BUILD/libneutts.a" ]] || die "no $BUILD/libneutts.a: run scripts/repro-upstream.sh first"
+    BUILD="$WORK/engine-build"
+    [[ -f "$BUILD/libneutts.a" ]] || die "no $BUILD/libneutts.a: run scripts/repro-upstream.sh, then scripts/build-engine.sh"
     # Blood links with the system's cc unless told otherwise, and an old GCC's C++ library can't link NeuTTS.
     export BLOOD_CC="${BLOOD_CC:-$CC_BIN}"
     # One archive from upstream's static libraries (libneutts, ggml, ICU), so the program links a single name.

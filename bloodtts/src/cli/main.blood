@@ -3,10 +3,12 @@ namespace bloodtts
 
 const USAGE: str = r#"bloodtts: local speech with word timings and captions
 
-  bloodtts speak  --text "..." | --file script.txt   [--lang en|fr] [--out PREFIX]
-  bloodtts render --script script.txt --out-dir DIR   [--lang en|fr]
+  bloodtts speak  --text "..." | --file script.txt   [--lang en|fr|es|tr] [--out PREFIX]
+  bloodtts render --script script.txt --out-dir DIR   [--lang en|fr|es|tr]
   bloodtts bench  --text "..." [--runs N]             time N passes on one open model, one JSON line each
   bloodtts pipe                                       stay open: a JSON request per line in, audio and word times out
+  bloodtts clone  --recording me.wav --voice-text "..." --out me.mtv   [--lang en|fr|es|tr]
+                                                      make a voice from 5 to 8 seconds of one person speaking
   bloodtts check                                      open the model and voice, and say what is ready
   bloodtts info                                       the engine, its limits and its licence, as JSON
   bloodtts version
@@ -14,15 +16,20 @@ const USAGE: str = r#"bloodtts: local speech with word timings and captions
 speak writes PREFIX.wav, PREFIX.words.json, PREFIX.srt and PREFIX.cues.blood from one pass (default PREFIX:
 speech). render writes the same four as narration.* into DIR. The .cues.blood file is for a Bloodshot film.
 
-  --models DIR      the two model files (or BLOODTTS_MODELS)
+  --models DIR      the two model files (or BLOODTTS_MODELS). Turkish is a model of its own, in DIR/turkish; clone also
+                    needs neutts-voice-encoder-q8_0.gguf in DIR
   --data DIR        the engine's data folder (or BLOODTTS_DATA; default: neutts-data in --models, else --models)
   --voices DIR      a folder of .mtv voices with voices.json (or BLOODTTS_VOICES)
-  --voice NAME|PATH a voice in --voices, or a path to a .mtv file (default: arthur for en, camille for fr)
+  --voice NAME|PATH a voice in --voices, or a path to a .mtv file (defaults: arthur, camille, javier, elif)
   --voice-text "…"  the words of the voice's recording, if voices.json doesn't have them
   --seed N          the same seed gives the same audio on the same machine (default 1)
   --threads N       engine threads (default: the engine's choice)
   --max-chars N     longest piece spoken in one call, in bytes (default 220)
   --stream          also write 16-bit 24 kHz mono PCM to standard output as it is made
+
+Clone only your own voice, or one you have the person's permission to use. --voice-text is every word they say.
+To speak with it: --voice me.mtv --voice-text "the same words", and --voice-lang en if the recording is in
+another language than --lang.
 
 In any text, {shown|spoken} is captioned one way and said another: "Canadian {AI|A I}".
 
@@ -36,7 +43,7 @@ struct Usage { what: str }
 
 fn parse(argv: Vec<str>) -> Args fails { Usage } {
     let args = Args { command: "", options: Map.new<str, str>(), stream: false, help: false }
-    let known: Vec<str> = ["runs", "text", "file", "script", "lang", "out", "out-dir", "models", "data", "voices", "voice", "voice-text", "seed", "threads", "max-chars"]
+    let known: Vec<str> = ["runs", "text", "file", "script", "lang", "out", "out-dir", "models", "data", "voices", "voice", "voice-text", "seed", "threads", "max-chars", "recording", "voice-lang"]
     let i: u64 = 0
     while i < argv.len() {
         let a = argv[i].clone()
@@ -75,32 +82,82 @@ fn problem(what: str) -> bloodtts.engine.SpeechError { bloodtts.engine.SpeechErr
 /// An open model and voice. `close` them when done.
 struct Session { model: u64, voice: u64, voice_name: str }
 
-fn open(args: Args, language: str) -> Session
-    needs { bloodtts.engine.Backend, std.sys.Fs, std.sys.Env }
-    fails { bloodtts.engine.SpeechError, Usage } {
+fn there(path: str) -> bool needs { std.sys.Fs } { std.sys.Fs.exists(path) catch { std.sys.IoError { .. } => false } }
+
+const BACKBONE: str = "neutts-backbone-q8_0.gguf"
+const DECODER: str = "neutts-decoder-q8_0.gguf"
+const ENCODER: str = "neutts-voice-encoder-q8_0.gguf"
+
+fn models_folder(args: Args) -> str needs { std.sys.Env } fails { bloodtts.engine.SpeechError } {
     let models = option(args, "models", "BLOODTTS_MODELS")
     if models.is_empty() {
-        fail problem("no model files: pass --models <folder> or set BLOODTTS_MODELS. The folder needs neutts-backbone-q8_0.gguf and neutts-decoder-q8_0.gguf, which you download yourself after accepting the terms at https://huggingface.co/neuphonic/neutts-mini-1")
+        fail problem("no model files: pass --models <folder> or set BLOODTTS_MODELS. The folder needs $BACKBONE and $DECODER, which you download yourself after accepting the terms at https://huggingface.co/neuphonic/neutts-mini-1")
     }
-    for file in ["neutts-backbone-q8_0.gguf", "neutts-decoder-q8_0.gguf"] {
-        let there = std.sys.Fs.exists(std.path.join(models, file)) catch { std.sys.IoError { .. } => false }
-        if !there { fail problem("no $file in $models") }
+    models
+}
+
+/// Opens the model that speaks `language`. Turkish has a backbone of its own, and shares the decoder.
+fn open_model(args: Args, language: str) -> u64
+    needs { bloodtts.engine.Backend, std.sys.Fs, std.sys.Env }
+    fails { bloodtts.engine.SpeechError, Usage } {
+    let models = models_folder(args)?
+    for file in [BACKBONE, DECODER] {
+        if !there(std.path.join(models, file)) { fail problem("no $file in $models") }
+    }
+    let backbone = std.path.join(models, BACKBONE)
+    if language.starts_with("tr") {
+        backbone = std.path.join(std.path.join(models, "turkish"), BACKBONE)
+        if !there(backbone) { fail problem("Turkish needs a model of its own: put $BACKBONE from https://huggingface.co/ekremcet/neutts-mini-1-tr in $models/turkish") }
     }
     let data = option(args, "data", "BLOODTTS_DATA")
     if data.is_empty() {
         let beside = std.path.join(models, "neutts-data")
-        data = if (std.sys.Fs.exists(beside) catch { std.sys.IoError { .. } => false }) { beside } else { models.clone() }
+        data = if there(beside) { beside } else { models.clone() }
     }
     let threads = number(args, "threads", 0)?
-    let model = bloodtts.engine.Backend.open(
-        std.path.join(models, "neutts-backbone-q8_0.gguf"), std.path.join(models, "neutts-decoder-q8_0.gguf"), data, threads.to_i32())?
+    let model = bloodtts.engine.Backend.open(backbone, std.path.join(models, DECODER), data, threads.to_i32())?
     errdefer bloodtts.engine.Backend.close(model)
     if !bloodtts.engine.Backend.supports(model, language) { fail problem("this engine doesn't speak '$language'") }
+    model
+}
+
+fn open(args: Args, language: str) -> Session
+    needs { bloodtts.engine.Backend, std.sys.Fs, std.sys.Env }
+    fails { bloodtts.engine.SpeechError, Usage } {
+    let model = open_model(args, language)?
+    errdefer bloodtts.engine.Backend.close(model)
     let named = option(args, "voice", "")
     let wanted = if named.is_empty() { bloodtts.voices.default_for(language) } else { named }
-    let v = bloodtts.voices.resolve(option(args, "voices", "BLOODTTS_VOICES"), wanted, option(args, "voice-text", ""), language)?
-    let voice = bloodtts.engine.Backend.voice_open(model, v.path, v.transcript, language)?
+    // The Turkish voices are ours, made by scripts/make-turkish-voices.sh, so they aren't in Neuphonic's folder.
+    let ours = std.path.join(std.path.join(models_folder(args)?, "turkish"), "voices")
+    let folder = if language.starts_with("tr") && there(std.path.join(ours, "$wanted.mtv")) { ours } else { option(args, "voices", "BLOODTTS_VOICES") }
+    let recorded_in = option(args, "voice-lang", "")
+    if recorded_in.is_empty() { recorded_in = language.clone() }
+    let v = bloodtts.voices.resolve(folder, wanted, option(args, "voice-text", ""), recorded_in)?
+    let voice = bloodtts.engine.Backend.voice_open(model, v.path, v.transcript, v.language)?
     Session { model, voice, voice_name: v.name }
+}
+
+/// Makes a voice file from a recording.
+fn clone_voice(args: Args)
+    needs { bloodtts.engine.Backend, std.sys.Fs, std.sys.Env, std.sys.Stdio }
+    fails { bloodtts.engine.SpeechError, Usage, std.sys.IoError } {
+    let from = option(args, "recording", "")
+    let words = option(args, "voice-text", "")
+    let to = option(args, "out", "")
+    if from.is_empty() || words.is_empty() || to.is_empty() { fail Usage { what: "clone needs --recording, --voice-text (every word that is said) and --out" } }
+    if !to.ends_with(".mtv") { fail Usage { what: "--out must end in .mtv" } }
+    let encoder = std.path.join(models_folder(args)?, ENCODER)
+    if !there(encoder) { fail problem("no $encoder: cloning needs it. It is with the other model files, at https://huggingface.co/neuphonic/neutts-mini-1") }
+    let bytes = std.sys.Fs.read(from) catch { std.sys.IoError { .. } => fail problem("can't read $from") }
+    let sound = bloodtts.audio.read_wav(bytes) ?? fail problem("$from is not a WAV file this can read (16, 24 or 32-bit)")
+    let language = option(args, "lang", "")
+    if language.is_empty() { language = "en" }
+    let model = open_model(args, language)?
+    defer bloodtts.engine.Backend.close(model)
+    let bits = bloodtts.engine.Backend.voice_create(model, encoder, sound.samples, sound.rate, words, language, to)?
+    std.sys.Stdio.eprintln("$to: made from ${sound.samples.len() / sound.rate} s of recording")
+    for r in bloodtts.voices.remarks(bits) { std.sys.Stdio.eprintln("bloodtts: note: $r") }
 }
 
 fn close(s: Session) needs { bloodtts.engine.Backend } {
@@ -219,7 +276,7 @@ fn run(args: Args)
     fails { bloodtts.engine.SpeechError, Usage, std.sys.IoError } {
     if args.help || args.command == "help" || args.command.is_empty() {
         std.sys.Stdio.write_out(USAGE)?
-        if args.command.is_empty() && !args.help { fail Usage { what: "say what to do: speak, render, pipe, check, info or version" } }
+        if args.command.is_empty() && !args.help { fail Usage { what: "say what to do: speak, render, clone, pipe, check, info or version" } }
         return
     }
     if args.command == "version" {
@@ -234,6 +291,8 @@ fn run(args: Args)
         close(session)
         let i = bloodtts.engine.Backend.info()
         std.sys.Stdio.write_out("ready: ${i.name}, voice ${session.voice_name}, language $language${if i.stand_in { "  [STAND-IN ENGINE: tones, not speech]" } else { "" }}\n")?
+    } else if args.command == "clone" {
+        clone_voice(args)?
     } else if args.command == "speak" {
         let text = option(args, "text", "")
         let file = option(args, "file", "")

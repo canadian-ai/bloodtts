@@ -1,4 +1,4 @@
-/// The NeuTTS Mini 1 backend: Neuphonic's library, unmodified, behind the C adapter in `adapter/`.
+/// The NeuTTS Mini 1 backend: Neuphonic's library, with Turkish text added (`turkish/`), behind the C adapter in `adapter/`.
 /// The same code drives the stand-in engine, which says so in `info().stand_in`.
 namespace bloodtts.backends.neutts
 
@@ -12,6 +12,7 @@ extern service C {
     fn supports(model: u64, lang: [u8]) -> i32 = "btts_supports"
     fn voice_open(model: u64, path: [u8], transcript: [u8], lang: [u8]) -> u64 = "btts_voice_open"
     fn voice_close(voice: u64) = "btts_voice_close"
+    fn voice_create(model: u64, encoder: [u8], samples: [f32], rate: i32, transcript: [u8], lang: [u8], out_path: [u8]) -> i32 = "btts_voice_create"
     fn start(model: u64, voice: u64, text: [u8], lang: [u8], seed: u64, sentences: i32) -> u64 = "btts_start"
     fn read(job: u64, mut out: [f32]) -> i64 = "btts_read"
     fn cancel(job: u64) = "btts_cancel"
@@ -74,6 +75,11 @@ pub layer Live: bloodtts.engine.Backend needs { C } {
         h
     }
     fn voice_close(voice: u64) { C.voice_close(voice) }
+    fn voice_create(model: u64, encoder: str, samples: [f32], rate: u64, transcript: str, lang: str, out_path: str) -> i32 fails { bloodtts.engine.SpeechError } {
+        let bits = C.voice_create(model, encoder, samples, rate.to_i32(), transcript, lang, out_path)
+        if bits < 0 { fail bloodtts.engine.SpeechError { what: last_error() } }
+        bits
+    }
     fn start(model: u64, voice: u64, text: str, lang: str, seed: u64, by_sentence: bool) -> u64 fails { bloodtts.engine.SpeechError } {
         let h = C.start(model, voice, text, lang, seed, if by_sentence { 1 } else { 0 })
         if h == 0 { fail bloodtts.engine.SpeechError { what: last_error() } }

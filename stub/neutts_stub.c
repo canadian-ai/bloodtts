@@ -94,7 +94,7 @@ neutts_status neutts_model_open(const char * backbone_path, const char * decoder
 void neutts_model_close(neutts_model * model) { free(model); }
 
 int neutts_supports_language(const neutts_model * model, const char * language) {
-    static const char * const langs[] = {"en", "en-GB", "fr", "de", "es", "pt", "it", "ko", "zh"};
+    static const char * const langs[] = {"en", "en-GB", "fr", "de", "es", "pt", "it", "ko", "zh", "tr"};
     if (!model || !language) return 0;
     for (size_t i = 0; i < sizeof langs / sizeof *langs; i++) {
         if (strcmp(language, langs[i]) == 0) return 1;
@@ -123,6 +123,32 @@ neutts_status neutts_voice_open(neutts_model * model, const char * voice_path, c
 }
 
 void neutts_voice_close(neutts_voice * voice) { free(voice); }
+
+/* A stand-in voice file: a line saying so, and a number from the recording. It keeps upstream's limits on the input. */
+neutts_status neutts_voice_create_ex(neutts_model * model, const char * encoder_path, const float * samples, size_t n_samples,
+                                     int sample_rate, const char * transcript, const char * language, const char * out_path,
+                                     uint32_t * out_warnings) {
+    if (out_warnings) *out_warnings = 0;
+    if (!model || !samples || !out_path) return fail(NEUTTS_ERR_INVALID_ARG, "%s", "no model, recording or place to write");
+    if (!neutts_supports_language(model, language ? language : "")) {
+        return fail(NEUTTS_ERR_UNSUPPORTED_LANGUAGE, "language '%s' isn't one of the model's", language ? language : "");
+    }
+    const neutts_status s = check_file(encoder_path, "voice encoder");
+    if (s != NEUTTS_OK) return s;
+    if (sample_rate < 8000 || sample_rate > 192000) return fail(NEUTTS_ERR_INVALID_ARG, "%s", "the sample rate must be 8000 to 192000 Hz");
+    if (!transcript || !*transcript) return fail(NEUTTS_ERR_INVALID_ARG, "%s", "a voice needs the transcript of its recording");
+    const double seconds = (double) n_samples / sample_rate;
+    if (seconds > 20) return fail(NEUTTS_ERR_INVALID_ARG, "%s", "the recording is over 20 s");
+    double loud = 0;
+    for (size_t i = 0; i < n_samples; i++) loud += fabs(samples[i]);
+    if (loud == 0) return fail(NEUTTS_ERR_INVALID_ARG, "%s", "no speech in the recording");
+    FILE * f = fopen(out_path, "wb");
+    if (!f) return fail(NEUTTS_ERR_NOT_FOUND, "can't write %s", out_path);
+    fprintf(f, "BLOODTTS-STUB-VOICE\n%.3f\n", loud / (double) n_samples);
+    fclose(f);
+    if (out_warnings && seconds < 3) *out_warnings = NEUTTS_VOICE_WARN_SHORT;
+    return NEUTTS_OK;
+}
 
 static int is_space(unsigned char c) { return c == ' ' || c == '\n' || c == '\t' || c == '\r'; }
 static int is_mark(unsigned char c) { return c < 0x80 && strchr(".,;:!?\"()[]", c) != NULL; }

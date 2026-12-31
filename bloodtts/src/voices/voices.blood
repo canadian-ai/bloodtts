@@ -5,7 +5,27 @@ pub struct Voice { name: str, path: str, transcript: str, language: str }
 
 /// The stock voice BloodTTS uses for a language when none is named. Their credits: docs/01-licensing-audit.md.
 pub fn default_for(language: str) -> str {
-    if language.starts_with("fr") { "camille" } else { "arthur" }
+    if language.starts_with("fr") { "camille" }
+    else if language.starts_with("es") { "javier" }
+    else if language.starts_with("tr") { "elif" }
+    else { "arthur" }
+}
+
+/// What the engine noticed about a recording it made a voice from (`Backend.voice_create`), for a person to read.
+pub fn remarks(bits: i32) -> Vec<str> {
+    let all: Vec<(i32, str)> = [
+        (16, "the words given don't seem to be the words in the recording: check them, this matters most"),
+        (1, "under 3 seconds of speech, so the voice will be less like the person: 5 to 8 seconds is best"),
+        (2, "over 15 seconds of speech, which makes every line slower: 5 to 8 seconds is best"),
+        (4, "there may be a sound before the first word or after the last: trim the recording"),
+        (32, "steady noise, which the voice will have too"),
+        (64, "it sounds like a phone call, and the voice will too"),
+        (128, "a lot of echo, which the voice will have too"),
+        (8, "some word times may be off in this voice"),
+    ]
+    let out: Vec<str> = []
+    for r in all { if (bits / r.0) % 2 == 1 { out.push(r.1.clone()) } }
+    out
 }
 
 fn stem(path: str) -> str {

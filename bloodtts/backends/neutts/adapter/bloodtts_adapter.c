@@ -270,6 +270,41 @@ void btts_voice_close(uint64_t voice) {
     if (v) voice_unref(v);
 }
 
+int32_t btts_voice_create(uint64_t model, const uint8_t * encoder, size_t encoder_len, const float * samples,
+                          size_t n_samples, int32_t rate, const uint8_t * transcript, size_t transcript_len,
+                          const uint8_t * lang, size_t lang_len, const uint8_t * out_path, size_t out_path_len) {
+    _Static_assert(BTTS_VOICE_SHORT == NEUTTS_VOICE_WARN_SHORT && BTTS_VOICE_LONG == NEUTTS_VOICE_WARN_LONG &&
+                       BTTS_VOICE_EDGE_NOISE == NEUTTS_VOICE_WARN_EDGE_NOISE && BTTS_VOICE_TIMING == NEUTTS_VOICE_WARN_TIMING &&
+                       BTTS_VOICE_TRANSCRIPT == NEUTTS_VOICE_WARN_TRANSCRIPT && BTTS_VOICE_NOISY == NEUTTS_VOICE_WARN_NOISY &&
+                       BTTS_VOICE_PHONE == NEUTTS_VOICE_WARN_PHONE && BTTS_VOICE_ECHO == NEUTTS_VOICE_WARN_ECHO,
+                   "the BTTS_VOICE_ bits are upstream's");
+    g_err[0] = 0;
+    Model * m = (Model *) handle_get(KIND_MODEL, model, 0);
+    if (!m || !samples || n_samples == 0 || transcript_len == 0) {
+        set_err("new voice", !m ? "the model handle is not open" : transcript_len == 0 ? "it needs the words of the recording" : "the recording is empty");
+        return -1;
+    }
+    char * e = dup_text(encoder, encoder_len);
+    char * t = dup_text(transcript, transcript_len);
+    char * l = dup_text(lang, lang_len);
+    char * o = dup_text(out_path, out_path_len);
+    int32_t r = -1;
+    if (!e || !t || !l || !o) {
+        set_err("new voice", "out of memory");
+    } else {
+        uint32_t bits = 0;
+        pthread_mutex_lock(&m->call);
+        if (neutts_voice_create_ex(m->m, e, samples, n_samples, rate, t, l, o, &bits) == NEUTTS_OK) r = (int32_t) (bits & 0x7fffffff);
+        else set_err("new voice", neutts_last_error());
+        pthread_mutex_unlock(&m->call);
+    }
+    free(e);
+    free(t);
+    free(l);
+    free(o);
+    return r;
+}
+
 /* ---- the job thread */
 static int on_audio(const float * samples, size_t n, void * user) {
     Job * j = (Job *) user;

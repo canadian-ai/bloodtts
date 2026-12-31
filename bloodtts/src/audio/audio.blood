@@ -51,3 +51,71 @@ pub fn wav(samples: [f32], rate: u64) -> Vec<u8> {
     for s in samples { out.push_u16_le(pcm16(s)) }
     out
 }
+
+/// A recording: one channel, -1..1.
+pub struct Recording { samples: Vec<f32>, rate: u64 }
+
+fn le(b: [u8], at: u64, bytes: u64) -> u64 {
+    let v: u64 = 0
+    let i = bytes
+    while i > 0 { i = i - 1; v = v * 256 + b[at + i].to_u64() }
+    v
+}
+
+/// Reads a WAV file: 16, 24 or 32-bit whole numbers or 32-bit floats, any number of channels (averaged into one).
+/// `None` if it isn't one of those.
+pub fn read_wav(b: [u8]) -> Option<Recording> {
+    let n = b.len()
+    if n < 12 || le(b, 0, 4) != 1179011410 || le(b, 8, 4) != 1163280727 { return .None }   // "RIFF", "WAVE"
+    let kind: u64 = 0
+    let channels: u64 = 0
+    let rate: u64 = 0
+    let bits: u64 = 0
+    let at: u64 = 12
+    while at + 8 <= n {
+        let id = le(b, at, 4)
+        let size = le(b, at + 4, 4)
+        let from = at + 8
+        if id == 544501094 && from + 16 <= n {                                              // "fmt "
+            kind = le(b, from, 2)
+            channels = le(b, from + 2, 2)
+            rate = le(b, from + 4, 4)
+            bits = le(b, from + 14, 2)
+            if kind == 65534 && from + 26 <= n { kind = le(b, from + 24, 2) }                 // the extensible form
+        }
+        if id == 1635017060 {                                                               // "data"
+            let ok = (kind == 1 && (bits == 16 || bits == 24 || bits == 32)) || (kind == 3 && bits == 32)
+            if !ok || channels == 0 || channels > 64 || rate == 0 { return .None }
+            let wide = bits / 8
+            let end = if from + size < n { from + size } else { n }                         // a recorder that was cut off
+            let frames = (end - from) / (wide * channels)
+            let samples: Vec<f32> = Vec.with_capacity<f32>(frames)
+            let half = if bits == 16 { 32768.0 } else if bits == 24 { 8388608.0 } else { 2147483648.0 }
+            for f in 0..frames {
+                let sum: f64 = 0.0
+                for c in 0..channels {
+                    let raw = le(b, from + (f * channels + c) * wide, wide)
+                    sum = sum + if kind == 3 { float32(raw) } else {
+                        let v = raw.to_f64()
+                        (if v >= half { v - half * 2.0 } else { v }) / half
+                    }
+                }
+                samples.push((sum / channels.to_f64()).to_f32())
+            }
+            return .Some(Recording { samples, rate })
+        }
+        at = from + size + size % 2
+    }
+    .None
+}
+
+/// The number whose 32 bits, as IEEE 754 lays them out, are `raw`.
+fn float32(raw: u64) -> f64 {
+    let e = (raw / 8388608) % 256
+    if e == 0 || e == 255 { return 0.0 }                                                    // nothing audible, or not a number
+    let v = 1.0 + (raw % 8388608).to_f64() / 8388608.0
+    let i = e
+    while i > 127 { v = v * 2.0; i = i - 1 }
+    while i < 127 { v = v / 2.0; i = i + 1 }
+    if raw >= 2147483648 { 0.0 - v } else { v }
+}

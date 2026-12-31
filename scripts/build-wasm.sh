@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# build-wasm.sh - build Neuphonic's engine and our adapter for the browser, and test them in Node.
+# build-wasm.sh - build Neuphonic's engine, with Turkish added, and our adapter for the browser, and test them in Node.
 #
 #   scripts/build-wasm.sh [--work <folder>] [--no-test]
 #
-# Needs emsdk in <work>/emsdk (or emcc on PATH), and the native build from scripts/repro-upstream.sh, whose pinned
-# sources and text data it reuses. The tests need the weights: BLOODTTS_MODELS=<folder>. Telemetry is compiled out.
+# Needs emsdk in <work>/emsdk (or emcc on PATH), and scripts/build-engine.sh to have run: it reuses
+# those sources. The tests need the weights: BLOODTTS_MODELS=<folder>. Telemetry is compiled out.
 # It writes <work>/wasm/: the libraries, engine.js and engine.wasm (for a browser worker) and the Node tests.
 #
-# English and French need no extra data files. Chinese (a 14 MB table) and Japanese are left out.
+# Chinese (a 14 MB table) and Japanese are left out.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; WORK="$HERE/../bloodtts-work"; TEST=1
 die() { printf 'build-wasm.sh: %s\n' "$*" >&2; exit 1; }
@@ -22,12 +22,13 @@ done
 WORK="$(cd "$WORK" && pwd)"; OUT="$WORK/wasm"; JOBS="${JOBS:-6}"
 command -v emcc > /dev/null || { [[ -f "$WORK/emsdk/emsdk_env.sh" ]] && source "$WORK/emsdk/emsdk_env.sh" > /dev/null 2>&1; }
 command -v emcc > /dev/null || die "needs emcc: install emsdk in $WORK/emsdk"
-[[ -f "$WORK/neutts/runtime/CMakeLists.txt" ]] || die "run scripts/repro-upstream.sh first"
+[[ -f "$WORK/engine/runtime/CMakeLists.txt" ]] || die "run scripts/repro-upstream.sh, then scripts/build-engine.sh"
 
 # SIMD is in every current browser; relaxed SIMD is not, so it stays off. Threads need a cross-origin isolated page.
 CODE="-O3 -msimd128 -pthread -fwasm-exceptions"
 TOOL="-sNODERAWFS=1 -sSTACK_SIZE=8MB -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864"   # for ICU's own data tool
-emcmake cmake -S "$WORK/neutts/runtime" -B "$OUT" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+grep -qs "HOME_DIRECTORY:INTERNAL=$WORK/engine/runtime$" "$OUT/CMakeCache.txt" || rm -rf "$OUT/CMakeCache.txt" "$OUT/CMakeFiles"   # made from another folder
+emcmake cmake -S "$WORK/engine/runtime" -B "$OUT" -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
     -DEMSCRIPTEN_SYSTEM_PROCESSOR=wasm32 -DNEUTTS_CLI=OFF -DNEUTTS_CHINESE=OFF -DNEUTTS_JAPANESE=OFF \
     -DNEUTTS_TELEMETRY_DEFAULT=-1 -DNEUTTS_TELEMETRY_URL= -DGGML_NATIVE=OFF \
     -DCMAKE_C_FLAGS="$CODE" -DCMAKE_CXX_FLAGS="$CODE -include vector" -DCMAKE_EXE_LINKER_FLAGS="$TOOL" > "$WORK/wasm-configure.log" 2>&1 ||
@@ -50,14 +51,14 @@ cat > fma.h <<'C'
 #define __builtin_fmaf(a, b, c) ((float) (a) * (float) (b) + (float) (c))
 C
 flags() { sed -n "s/^CXX_$1 = //p" CMakeFiles/neutts_engine.dir/flags.make; }
-eval "em++ $(flags DEFINES) $(flags INCLUDES) $(flags FLAGS) -include $OUT/fma.h -mavx2 -mfma -c $WORK/neutts/runtime/src/runtime/src/matmul_chain.cpp -o matmul_chain.cpp.o"
+eval "em++ $(flags DEFINES) $(flags INCLUDES) $(flags FLAGS) -include $OUT/fma.h -mavx2 -mfma -c $WORK/engine/runtime/src/runtime/src/matmul_chain.cpp -o matmul_chain.cpp.o"
 emar r libneutts_engine.a matmul_chain.cpp.o
 
 ADAPTER="$HERE/bloodtts/backends/neutts/adapter"
 mapfile -t NORM < <(find . -name 'libneutts_norm*.a' | sort)
 LIBS=(-Wl,--start-group libneutts.a libneutts_engine.a "${NORM[@]}" icu/libneutts_icu_i18n.a icu/libneutts_icu_common.a
     icu/libneutts_icu_data.a third_party/ggml/src/libggml.a third_party/ggml/src/libggml-cpu.a third_party/ggml/src/libggml-base.a -Wl,--end-group)
-INC=(-I"$ADAPTER" -I"$WORK/neutts/runtime/include")
+INC=(-I"$ADAPTER" -I"$WORK/engine/runtime/include")
 MEM=(-sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sSTACK_SIZE=2MB -sDEFAULT_PTHREAD_STACK_SIZE=2MB -Wno-pthreads-mem-growth)
 # shellcheck disable=SC2086
 emcc $CODE -std=c11 "${INC[@]}" -c "$ADAPTER/bloodtts_adapter.c" -o adapter.o
