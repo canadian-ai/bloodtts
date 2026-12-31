@@ -85,6 +85,16 @@ int main(int argc, char ** argv) {
     CHECK(voice != 0, "the voice didn't open: %s", err());
     if (!voice) return 1;
     CHECK(btts_start(model, voice, B(""), B("en"), 1, 0) == 0, "empty text was accepted");
+
+    /* A voice from a recording: what is refused, and why. (tests/e2e.sh makes real ones.) */
+    static float clip[24000];
+    for (int i = 0; i < 24000; i++) clip[i] = 0.2f * sinf((float) i * 0.05f);
+    const char * new_voice = "/nonexistent/new.mtv";
+    CHECK(btts_voice_create(12345, B(g_backbone), clip, 24000, 24000, B("Hello."), B("en"), B(new_voice)) == -1, "a voice was made with a made-up model");
+    CHECK(btts_voice_create(model, B(g_backbone), clip, 0, 24000, B("Hello."), B("en"), B(new_voice)) == -1 && strstr(err(), "empty"), "an empty recording: %s", err());
+    CHECK(btts_voice_create(model, B(g_backbone), clip, 24000, 24000, B(""), B("en"), B(new_voice)) == -1 && strstr(err(), "words"), "no transcript: %s", err());
+    CHECK(btts_voice_create(model, B("/nonexistent/encoder.gguf"), clip, 24000, 24000, B("Hello."), B("en"), B(new_voice)) == -1 && *err(), "a missing encoder was accepted");
+    CHECK(btts_voice_create(model, B(g_backbone), clip, 24000, 24000, B("Hello."), B("xx"), B(new_voice)) == -1 && *err(), "a voice was made in language xx");
     CHECK(btts_start(model, voice, (const uint8_t *) "a\0b", 3, B("en"), 1, 0) == 0, "text with a zero byte was accepted");
     CHECK(btts_start(voice, model, B("Hello."), B("en"), 1, 0) == 0, "swapped handles were accepted");
 

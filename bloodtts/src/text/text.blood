@@ -65,10 +65,23 @@ fn is_closer(b: u8) -> bool { b == 34 || b == 39 || b == 41 || b == 93 } // " ' 
 fn is_clause_mark(b: u8) -> bool { b == 44 || b == 59 || b == 58 }       // , ; :
 fn is_upper(b: u8) -> bool { b >= 65 && b <= 90 }
 
-/// Words whose dot doesn't end a sentence, in English and French.
+/// Words whose dot doesn't end a sentence, in English, French, Spanish and Turkish.
 fn is_abbreviation(word: str) -> bool {
-    let known: Vec<str> = ["Mr.", "Mrs.", "Ms.", "Dr.", "St.", "Sr.", "Jr.", "Inc.", "Ltd.", "Co.", "No.", "vs.", "etc.", "e.g.", "i.e.", "M.", "Mme.", "Mlle.", "Me.", "Ste.", "av.", "boul.", "p.", "pp."]
+    let known: Vec<str> = ["Mr.", "Mrs.", "Ms.", "Dr.", "St.", "Sr.", "Jr.", "Inc.", "Ltd.", "Co.", "No.", "vs.", "etc.", "e.g.", "i.e.", "M.", "Mme.", "Mlle.", "Me.", "Ste.", "av.", "boul.", "p.", "pp.",
+        "Sra.", "Srta.", "Dra.", "Ud.", "Uds.", "Prof.", "Doç.", "Av.", "Sn.", "vb."]
     known.contains(word)
+}
+
+fn is_digit(b: u8) -> bool { b >= 48 && b <= 57 }
+
+/// True if the letter at `i` is a small one: a to z, or one of French, Spanish and Turkish's own.
+fn starts_small(text: str, i: u64) -> bool {
+    if i >= text.len() { return false }
+    let b = text.byte(i)
+    if b >= 97 && b <= 122 { return true }
+    if i + 1 >= text.len() { return false }
+    let next = text.byte(i + 1)
+    (b == 195 && next >= 160) || (b == 196 && (next == 177 || next == 159)) || (b == 197 && next == 159)   // é ü ç, ı ğ, ş
 }
 
 /// The start of the word that ends at `end` (exclusive).
@@ -96,6 +109,8 @@ fn ends_sentence(text: str, at: u64) -> bool {
     let first = text.byte(start)
     if (is_upper(first) || (first >= 97 && first <= 122)) && text[start..at].contains(".") { return false }
     if at == start + 1 && is_upper(text.byte(start)) { return false }
+    // "3. kat": in Turkish a number with a dot is "third". A sentence doesn't start with a small letter.
+    if at > start && is_digit(text.byte(at - 1)) && after + 1 < n && starts_small(text, after + 1) { return false }
     true
 }
 

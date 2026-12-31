@@ -50,6 +50,8 @@ pub service Backend {
     fn supports(model: u64, lang: str) -> bool
     fn voice_open(model: u64, path: str, transcript: str, lang: str) -> u64 fails { SpeechError }
     fn voice_close(voice: u64)
+    /// Makes a voice file from a recording and its exact words. The answer's bits are remarks on the recording (`voices.remarks`).
+    fn voice_create(model: u64, encoder: str, samples: [f32], rate: u64, transcript: str, lang: str, out_path: str) -> i32 fails { SpeechError }
     fn start(model: u64, voice: u64, text: str, lang: str, seed: u64, by_sentence: bool) -> u64 fails { SpeechError }
     fn read(job: u64, mut out: [f32]) -> u64
     fn cancel(job: u64)

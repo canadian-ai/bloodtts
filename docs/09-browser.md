@@ -4,7 +4,7 @@ BloodTTS runs in two more places besides the command line: a web page, and a [Pi
 
 ## The page
 
-`dist/web/`, for `blood-tts.canadian-ai.ca`. You type a line; your own computer reads it out loud and each word lights up as it is spoken. English and French. Then you can keep the audio, the subtitles and the word times. Nothing you type leaves the page: after the files load, it makes no requests.
+`dist/web/`, for `blood-tts.canadian-ai.ca`. You type a line; your own computer reads it out loud and each word lights up as it is spoken. English, French, Spanish and Turkish, and [a voice you record](#the-globe-languages-and-your-own-voice). Then you can keep the audio, the subtitles and the word times. Nothing you type leaves the page: after the files load, it makes no requests.
 
 ```sh
 scripts/build-wasm.sh                              # the engine, once: about ten minutes
@@ -17,10 +17,34 @@ node scripts/serve-web.mjs --models ~/neutts-models # http://localhost:4488, wit
 | `bloodtts.wasm` | our Blood code, from the same sources as the program ([`web/blood/web.blood`](../web/blood/web.blood) is the way in) | 0.11 MB |
 | `engine.wasm`, `engine.js` | Neuphonic's engine and our C adapter, compiled with Emscripten | 6.0 MB |
 | `worker.js` | runs both off the main thread and copies between their two memories | 9 KB |
-| voices | Arthur (VCTK) and Camille (FLEURS), CC BY 4.0 | 0.14 MB |
+| `app.js`, `words.js`, `morph.js` | the page, its words in four languages, and the card that grows into a screen | 60 KB |
+| voices | Arthur (VCTK), Camille, Javier and Valeria (FLEURS), CC BY 4.0; Elif and Emre (synthetic) | 0.5 MB |
 | the model | Neuphonic's backbone and decoder, in parts, never in this repository | 78.5 MB |
+| Turkish | its own backbone, downloaded only by those who pick it | 54.1 MB |
+| the voice encoder | downloaded only by those who clone a voice | 49.2 MB |
 
 It needs WebAssembly SIMD and threads, so the server must send the two isolation headers in [`_headers`](../web/page/_headers). Relaxed SIMD stays off, because not every current browser has it.
+
+### The globe: languages and your own voice
+
+The globe grows into a screen of cards, one for each language and one for **Clone a voice**, which grows into its own form.
+The motion is our [card to screen](https://brand.canadian-ai.ca/r/cai-ref-card-to-screen.json) reference, written without
+React in [`morph.js`](../web/page/morph.js): it can be dragged down or turned round halfway, Escape goes back a step, and with
+reduced motion it just appears. Each card says which voices it has and how much is left to download.
+
+- **English, French and Spanish** are one model, so changing between them downloads nothing.
+- **Turkish** is [another model](https://huggingface.co/ekremcet/neutts-mini-1-tr), Ekrem Çetinkaya's version of Neuphonic's. Its
+  decoder is the same file, so only the backbone downloads. One model is open at a time, to keep memory down. Its text
+  goes through [our own reader](../bloodtts/backends/neutts/turkish/): numbers with their endings ("9'da" is "dokuzda"),
+  money, dates, ordinals, short forms. `tests/turkish_test.cpp` has 41 lines it must read exactly.
+- **Clone a voice** records in the page, or takes a file, and makes the voice in the visitor's browser. The recording is
+  never sent or saved. It asks for the exact words and for a tick that the voice may be used. The voice is kept in this browser if
+  the visitor wants, with **Delete this voice** beside it. It speaks the languages of the model it was made with: English,
+  French and Spanish, or Turkish.
+
+Tested in Chrome 146 at phone width with the real model: each language and voice, a voice recorded through a pretend
+microphone that played a spoken clip, and all of it again with the internet off. A speech recogniser wrote down what was said,
+and it matched. Not tested: a real microphone, a real phone, other browsers, or how natural it sounds to native listeners.
 
 ### Speed
 
@@ -65,6 +89,7 @@ scripts/build-web.sh --models ~/neutts-models && cd web && wrangler deploy    # 
 
 The page serves Neuphonic's two files itself, under section 4 of their licence, which allows passing on copies with the licence. Neuphonic's Hugging Face page also asks each person who downloads there to accept the terms. If you host a copy yourself, read the [licensing notes](01-licensing-audit.md) and ask Neuphonic first.
 
+- The Turkish backbone and the voice encoder come from Ekrem Çetinkaya's public repository, and go on the page only if they are in the models folder and match [`pins.lock.json`](../pins/pins.lock.json).
 - `build-web.sh --models <folder>` checks the weights against Neuphonic's `SHA256SUMS`, then splits them into parts of 24 MiB, because a free static file on Cloudflare may be 25 MiB at most. The browser joins the parts and refuses a file whose hash is wrong.
 - The licence and notices sit beside the files, and the page links the licence under the Load button: "Loading it means you accept Neuphonic's licence."
 - **Save locally** (a tick box under the Load button, ticked to begin with) keeps the files in the visitor's browser, so the next visit downloads nothing and the Load button says so. It uses the browser's cache storage, because `localStorage` holds about 5 MB, and it asks the browser not to clear them when space runs low, which the browser may refuse. **Remove it** deletes them. Unticked, nothing is kept. If a browser can't save them, the page says so.

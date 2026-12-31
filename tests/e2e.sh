@@ -57,11 +57,12 @@ if [[ -z "$MODELS" || ! -f "$MODELS/neutts-backbone-q8_0.gguf" ]]; then
     exit $((fail > 0))
 fi
 export BLOODTTS_MODELS="$MODELS" BLOODTTS_VOICES="$VOICES"
-[[ "$ENGINE" == real ]] && export BLOODTTS_DATA="$WORK/build/neutts-data" DO_NOT_TRACK=1 NEUTTS_TELEMETRY=0
+[[ "$ENGINE" == real ]] && export BLOODTTS_DATA="$WORK/engine-build/neutts-data" DO_NOT_TRACK=1 NEUTTS_TELEMETRY=0
 validate() { python3 "$HERE/scripts/validate-words.py" $([[ "$ENGINE" == real ]] && echo --release) "$@"; }
 
 expect 0 "ready:" "$BIN" check
 expect 0 "voice camille" "$BIN" check --lang fr
+expect 0 "voice javier" "$BIN" check --lang es
 expect 1 "doesn't speak" "$BIN" check --lang xx
 expect 1 "no voice at" "$BIN" speak --text "Hello." --voice nobody --out "$OUT/a"
 cp "$VOICES/arthur.mtv" "$OUT/solo.mtv"   # a voice with no voices.json beside it
@@ -73,10 +74,32 @@ expect 1 "no words" "$BIN" speak --file "$OUT/empty.txt" --out "$OUT/a"
 expect 1 "no words" "$BIN" speak --file "$OUT/blank.txt" --out "$OUT/a"
 expect 1 "can't read" "$BIN" speak --file "$OUT/absent.txt" --out "$OUT/a"
 
+# A voice made from a recording, and what is refused.
+"$BIN" speak --text "You know the industry. We build the software." --out "$OUT/clip" 2> /dev/null
+said="You know the industry. We build the software."
+if [[ -f "$MODELS/neutts-voice-encoder-q8_0.gguf" ]]; then
+    expect 0 "made from" "$BIN" clone --recording "$OUT/clip.wav" --voice-text "$said" --out "$OUT/me.mtv"
+    expect 0 "" "$BIN" speak --text "Hello there." --voice "$OUT/me.mtv" --voice-text "$said" --out "$OUT/as-me"
+    expect 0 "" "$BIN" speak --lang es --text "Hola, buenos días." --voice "$OUT/me.mtv" --voice-text "$said" --voice-lang en --out "$OUT/as-me-es"
+    expect 1 "not a WAV" "$BIN" clone --recording "$OUT/bad.txt" --voice-text "$said" --out "$OUT/no.mtv"
+    expect 1 "can't read" "$BIN" clone --recording "$OUT/absent.wav" --voice-text "$said" --out "$OUT/no.mtv"
+    [[ ! -e "$OUT/no.mtv" ]] && ok || bad "a refused recording left a voice"
+else
+    echo "note: no voice encoder in $MODELS, so cloning was not run"
+fi
+expect 2 "clone needs" "$BIN" clone --recording "$OUT/clip.wav" --out "$OUT/no.mtv"
+mkdir -p "$OUT/part"; ln -sf "$MODELS"/neutts-{backbone,decoder}-q8_0.gguf "$OUT/part/"
+expect 1 "cloning needs it" "$BIN" clone --recording "$OUT/clip.wav" --voice-text "$said" --out "$OUT/no.mtv" --models "$OUT/part"
+expect 1 "Turkish needs a model of its own" "$BIN" speak --lang tr --text "Merhaba." --out "$OUT/a" --models "$OUT/part"
+
 # One pass writes all three files, and they agree with each other.
 expect 0 "" "$BIN" speak --text 'Every industry has problems worth solving. It costs $5 on 3 May, in Montréal!' --out "$OUT/en"
 expect 0 "" "$BIN" speak --lang fr --text "Vous connaissez l'industrie ! Ça coûte 5 \$ à Montréal, le 3 mai." --out "$OUT/fr"
-for l in en fr; do
+expect 0 "" "$BIN" speak --lang es --text 'La Sra. Gómez pagó 12,50 € el 3 de mayo. ¿Cuánto cuesta ahora?' --out "$OUT/es"
+LANGS=(en fr es)
+if [[ "$ENGINE" == stub ]]; then expect 0 "" "$BIN" speak --lang tr --voice "$OUT/solo.mtv" --voice-text "x" --voice-lang en --text "Yarın saat 9'da, 3. katta görüşürüz. Hâlâ bekliyor musun?" --out "$OUT/tr"; LANGS+=(tr)
+elif [[ -f "$MODELS/turkish/voices/elif.mtv" ]]; then expect 0 "" "$BIN" speak --lang tr --text "Yarın saat 9'da, 3. katta görüşürüz. Hâlâ bekliyor musun?" --out "$OUT/tr"; LANGS+=(tr); fi
+for l in "${LANGS[@]}"; do
     [[ -s "$OUT/$l.wav" && -s "$OUT/$l.words.json" && -s "$OUT/$l.srt" ]] && ok || bad "$l: a file is missing"
     validate "$OUT/$l.words.json" > /dev/null && ok || bad "$l: $(validate "$OUT/$l.words.json" | tail -3)"
     [[ "$(grep -c -- '-->' "$OUT/$l.srt")" -ge 2 ]] && ok || bad "$l: SRT has fewer than 2 cues"

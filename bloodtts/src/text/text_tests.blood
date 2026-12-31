@@ -120,3 +120,9 @@ test "words land on what is shown, before, inside and after a swap" {
     assert shown(s, "A!", 0) == "IA!"
     assert shown(s, "Oui.", 0) == "Oui."
 }
+
+test "a Turkish ordinal and Spanish titles don't end a sentence" {
+    assert sentences("Yarın 3. katta görüşürüz. Prof. Işık da gelecek.").len() == 2
+    assert sentences("Bu 5. şube. Sonraki 6. ofis.").len() == 2
+    assert sentences("La Sra. Gómez pagó 5. Luego salió.").len() == 2
+}

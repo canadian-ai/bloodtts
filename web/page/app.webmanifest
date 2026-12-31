@@ -2,7 +2,7 @@
   "id": "/",
   "name": "BloodTTS",
   "short_name": "BloodTTS",
-  "description": "Type a line and hear it, in English or French. It runs on your own device, and nothing you type is sent anywhere.",
+  "description": "Type a line and hear it, in English, French, Spanish or Turkish, or in your own voice. It runs on your own device, and nothing you type is sent anywhere.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

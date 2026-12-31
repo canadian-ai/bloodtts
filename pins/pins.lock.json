@@ -92,11 +92,56 @@
       "camille.mtv": "40803ece455a4b124c60212cee381cecb121b52a790bd5ebd4b898ee49b962a0",
       "louis.mtv": "695f293111e0cb258c0b1f9384f84c8825c9d9c255ea140c8da04462710a25bf",
       "elise.mtv": "20858b7ca7064ee1c8b44224b1f1870ec3fa6598b41e95635b438256ccd3c3c4",
-      "voices.json": "48f770a796dad643db58cdfca0c63c14832e18c2eea629d8372e19a0b6e529c4"
+      "voices.json": "48f770a796dad643db58cdfca0c63c14832e18c2eea629d8372e19a0b6e529c4",
+      "javier.mtv": "df9b1f828d97fc0dc2b7f80230481dc4ca28b8c43a0f584d05a091a744efe669",
+      "valeria.mtv": "cd31af6843e7782edeaef8fd7d22e77b96b0254d98ef2aff7705c808411204c2"
     },
     "defaults": {
       "en": "arthur",
-      "fr": "camille"
+      "fr": "camille",
+      "es": "javier",
+      "tr": "elif"
     }
+  },
+  "turkish": {
+    "name": "NeuTTS Mini 1 Turkish",
+    "by": "Ekrem Çetinkaya (ekremcet), from neuphonic/neutts-mini-1",
+    "repo": "https://huggingface.co/ekremcet/neutts-mini-1-tr",
+    "revision": "32bbeb61706d2d2d0ab96dbe48578cbb98d2df0e",
+    "gated": false,
+    "licence": "NeuTTS Open License v1.1, as the model it was made from",
+    "modification_notice": "Modified by Ekrem Çetinkaya (`ekremcet`) from `neuphonic/neutts-mini-1` via multi-round Turkish speech fine-tuning (`96,934` speaker-verified utterances across `1,300` speakers from public Turkish corpora + open-weights synthetic domain speech), BF16 + EMA + MiniDec MultiResSTFT/Mel perceptual training, and `TurkishNormaliser` v2 integration (`steps=6, temp=0.2, voice=0.3`).",
+    "note": "Only the backbone is its own: the decoder is the same file as Neuphonic's. Turkish text is read by our own code (bloodtts/backends/neutts/turkish/), not by the model author's.",
+    "files": {
+      "neutts-backbone-q8_0.gguf": {
+        "sha256": "b657d0daae0ef123a9837243bd236b7a6a4ff2b22324298d673b7165bb3f0cb0",
+        "bytes": 54085088
+      }
+    },
+    "voices": {
+      "elif": {
+        "file": "ahenk_f022_ref1.wav",
+        "url": "https://huggingface.co/ekremcet/neutts-mini-1-tr/resolve/32bbeb61706d2d2d0ab96dbe48578cbb98d2df0e/samples/ahenk_f022_ref1.wav",
+        "sha256": "d03f02c569ba02c71d0b671c4c10a96df1d11d1f3ce70c385e962c783e07c29a",
+        "transcript": "Bu yazma kenarını dün akşam bitirdim. İğne oyası sabır istiyor, herkes yapamıyor.",
+        "recording": "synthetic speech, atasoglu/turkish-emotional-speech-100h, Apache 2.0"
+      },
+      "emre": {
+        "file": "v04_ref1.wav",
+        "url": "https://huggingface.co/ekremcet/neutts-mini-1-tr/resolve/32bbeb61706d2d2d0ab96dbe48578cbb98d2df0e/samples/v04_ref1.wav",
+        "sha256": "269db2b6a9be5d6d742f085ce3690524f29ba4f0bc0f888a80f3e530d87d698e",
+        "transcript": "Merak etme, sakatlığın geçecek. Seneye daha güçlü döneceksin.",
+        "recording": "synthetic speech, atasoglu/turkish-emotional-speech-100h, Apache 2.0"
+      }
+    }
+  },
+  "voice_encoder": {
+    "file": "neutts-voice-encoder-q8_0.gguf",
+    "sha256": "716fae94ff76eabd4dca162e6b07f37f4c8b020478bf67ee84dc0b7f9a7a4f08",
+    "bytes": 49207712,
+    "licence": "Apache 2.0",
+    "role": "Only to make a voice from a recording.",
+    "source": "https://huggingface.co/ekremcet/neutts-mini-1-tr/resolve/32bbeb61706d2d2d0ab96dbe48578cbb98d2df0e/neutts-voice-encoder-q8_0.gguf",
+    "note": "Taken from the Turkish model's repository, whose listed hash it matches. Not yet compared with the copy in Neuphonic's gated repository."
   }
 }

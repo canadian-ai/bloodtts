@@ -55,9 +55,8 @@ duration, the word count, the licence note and the stand-in flag. Same bounds as
 
 ## Supported API subset
 
-Of `neutts.h`: model open and close, language support, voice open and close, streamed synthesis with word timings
-and source ranges, cancellation by callback. **Not exposed:** voice cloning (`neutts_voice_create`), the Neural
-Engine, `neutts_normalise`, `en-GB`, Japanese (built off), telemetry (compiled out).
+Of `neutts.h`: model open and close, language support, voice open and close, making a voice from a recording, streamed synthesis with word timings
+and source ranges, cancellation by callback. **Not exposed:** the Neural Engine, `neutts_normalise`, `en-GB`, Japanese (built off), telemetry (compiled out).
 
 ## What is ours and what is upstream's
 

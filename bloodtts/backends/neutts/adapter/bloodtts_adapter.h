@@ -50,6 +50,22 @@ uint64_t btts_voice_open(uint64_t model, const uint8_t * path, size_t path_len, 
                          size_t transcript_len, const uint8_t * lang, size_t lang_len);
 void     btts_voice_close(uint64_t voice);
 
+/* Makes a voice from a recording and writes it to `out_path` as a .mtv file, to open with the same transcript and
+   language. encoder: neutts-voice-encoder-q8_0.gguf, read for this call only. samples: mono, -1..1, at `rate` Hz (8000 to
+   192000), up to 20 s; 5 to 8 s is best. transcript: every word that is said. Returns the BTTS_VOICE_* bits that apply (0:
+   nothing to say about it), or -1. Only for a voice you have the right to use. */
+#define BTTS_VOICE_SHORT      1   /* under 3 s of speech: less like them */
+#define BTTS_VOICE_LONG       2   /* over 15 s: every request is slower */
+#define BTTS_VOICE_EDGE_NOISE 4   /* maybe a sound before the first word or after the last */
+#define BTTS_VOICE_TIMING     8   /* some of the voice's word times may be off */
+#define BTTS_VOICE_TRANSCRIPT 16  /* the transcript doesn't seem to be what is said */
+#define BTTS_VOICE_NOISY      32
+#define BTTS_VOICE_PHONE      64  /* the quality of a phone call */
+#define BTTS_VOICE_ECHO       128
+int32_t  btts_voice_create(uint64_t model, const uint8_t * encoder, size_t encoder_len, const float * samples,
+                           size_t n_samples, int32_t rate, const uint8_t * transcript, size_t transcript_len,
+                           const uint8_t * lang, size_t lang_len, const uint8_t * out_path, size_t out_path_len);
+
 /* Starts speaking on a new thread. sentences 1: one sentence at a time (upstream's sentence mode). */
 uint64_t btts_start(uint64_t model, uint64_t voice, const uint8_t * text, size_t text_len, const uint8_t * lang,
                     size_t lang_len, uint64_t seed, int32_t sentences);

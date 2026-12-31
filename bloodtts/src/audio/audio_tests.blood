@@ -25,3 +25,48 @@ test "level finds the peak and counts full-scale samples" {
 test "raw PCM is two bytes a sample" {
     assert pcm16_bytes([0.0, 1.0]).len() == 4
 }
+
+fn near(a: f32, b: f64) -> bool { let d = a.to_f64() - b; d < 0.0001 && d > -0.0001 }
+
+test "a WAV we write reads back" {
+    let pcm: Vec<f32> = [0.0, 0.5, -0.5, 0.25]
+    let got = read_wav(wav(pcm, 16000))
+    assert got is .Some(_)
+    if got is .Some(r) {
+        assert r.rate == 16000 && r.samples.len() == 4
+        assert near(r.samples[1], 0.5) && near(r.samples[2], -0.5) && near(r.samples[3], 0.25)
+    }
+}
+
+test "stereo floats, with another chunk first, become one channel" {
+    let b: Vec<u8> = []
+    b.push_bytes(b"RIFF")
+    b.push_u32_le(0)
+    b.push_bytes(b"WAVELIST")
+    b.push_u32_le(3)
+    b.push_bytes(b"abc\0fmt ")
+    b.push_u32_le(16)
+    b.push_u16_le(3)
+    b.push_u16_le(2)
+    b.push_u32_le(48000)
+    b.push_u32_le(384000)
+    b.push_u16_le(8)
+    b.push_u16_le(32)
+    b.push_bytes(b"data")
+    b.push_u32_le(16)
+    b.push_u32_le(1056964608)   // 0.5
+    b.push_u32_le(1048576000)   // 0.25
+    b.push_u32_le(3212836864)   // -1
+    b.push_u32_le(0)
+    let got = read_wav(b)
+    assert got is .Some(_)
+    if got is .Some(r) { assert r.rate == 48000 && r.samples.len() == 2 && near(r.samples[0], 0.375) && near(r.samples[1], -0.5) }
+}
+
+test "what isn't a WAV is refused" {
+    assert read_wav([]) is .None
+    assert read_wav(b"OggS and so on, long enough to look") is .None
+    let w = wav([0.1], 24000)
+    w[20] = 7                                                                                // mu-law
+    assert read_wav(w) is .None
+}

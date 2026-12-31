@@ -31,22 +31,33 @@ for m in audio captions engine streaming text; do cp "$HERE/bloodtts/src/$m/$m.b
 (cd "$PKG" && blood build bloodtts.web --target wasm32-unknown-unknown --emit cdylib --release -o "$HERE/dist/web/bloodtts.wasm")
 
 cp -r "$HERE/web/page/." "$WEB/"; cp "$WORK/wasm/engine.js" "$WORK/wasm/engine.wasm" "$WEB/"
-UP="$WORK/neutts"; VOICES=(arthur camille)   # VCTK and FLEURS, both CC BY 4.0
+UP="$WORK/neutts"; VOICES=(arthur camille javier valeria)   # VCTK and FLEURS, both CC BY 4.0
 for v in "${VOICES[@]}"; do cp "$UP/neutts/voices/$v.mtv" "$WEB/voices/"; done
-for d in base english french; do mkdir -p "$WEB/data/$d"; cp "$WORK/wasm/neutts-data/$d/"* "$WEB/data/$d/"; done
-MODEL=null FILES='{}'
+for d in base english french spanish; do mkdir -p "$WEB/data/$d"; cp "$WORK/wasm/neutts-data/$d/"* "$WEB/data/$d/"; done
+MODEL=null FILES='{}' TR="$MODELS/turkish"; echo '{}' > "$PKG/turkish.json"
+# part <file under the models folder> <sha256>: checks a weights file and puts it on the page, in parts.
+part() {
+    echo "$2  $MODELS/$1" | sha256sum --check --quiet || { echo "build-web.sh: $1 isn't the pinned file" >&2; exit 1; }
+    mkdir -p "$(dirname "$WEB/model/$ID/$1")"; split --bytes=24M --numeric-suffixes --suffix-length=1 "$MODELS/$1" "$WEB/model/$ID/$1.part"
+    FILES="$(jq -c --arg f "$1" --arg sha "$2" --argjson bytes "$(stat -c %s "$MODELS/$1")" --argjson parts "$(ls "$WEB/model/$ID/$1".part* | wc -l)" '.[$f] = {bytes: $bytes, parts: $parts, sha256: $sha}' <<< "$FILES")"
+}
+pin() { jq -er "$1" "$HERE/pins/pins.lock.json"; }
 if [[ -n "$MODELS" ]]; then
     (cd "$MODELS" && grep '\.gguf$' SHA256SUMS | sha256sum --check --quiet) || { echo "build-web.sh: the weights don't match SHA256SUMS" >&2; exit 1; }
     ID="$(sha256sum < "$MODELS/SHA256SUMS" | cut -c1-8)"; MODEL="\"model/$ID/\""; mkdir -p "$WEB/model/$ID"   # a new model gets a new address
-    for f in neutts-backbone-q8_0.gguf neutts-decoder-q8_0.gguf; do
-        split --bytes=24M --numeric-suffixes --suffix-length=1 "$MODELS/$f" "$WEB/model/$ID/$f.part"
-        FILES="$(jq -c --arg f "$f" --arg sha "$(sha256sum < "$MODELS/$f" | cut -d' ' -f1)" --argjson bytes "$(stat -c %s "$MODELS/$f")" --argjson parts "$(ls "$WEB/model/$ID/$f".part* | wc -l)" '.[$f] = {bytes: $bytes, parts: $parts, sha256: $sha}' <<< "$FILES")"
-    done
+    for f in neutts-backbone-q8_0.gguf neutts-decoder-q8_0.gguf; do part "$f" "$(awk -v f="$f" '$2 == f {print $1}' "$MODELS/SHA256SUMS")"; done
+    # Only downloaded when a visitor clones a voice, or picks Turkish.
+    [[ ! -f "$MODELS/neutts-voice-encoder-q8_0.gguf" ]] || part neutts-voice-encoder-q8_0.gguf "$(pin .voice_encoder.sha256)"
+    if [[ -f "$TR/neutts-backbone-q8_0.gguf" && -f "$TR/voices/voices.json" ]]; then
+        part turkish/neutts-backbone-q8_0.gguf "$(pin '.turkish.files["neutts-backbone-q8_0.gguf"].sha256')"
+        for v in elif emre; do cp "$TR/voices/$v.mtv" "$WEB/voices/"; done; cp "$TR/voices/voices.json" "$PKG/turkish.json"
+        cp "$UP/LICENSE" "$WEB/model/$ID/turkish/LICENSE.txt"; { pin .turkish.modification_notice; echo; pin '.turkish.repo + " at " + .turkish.revision'; } > "$WEB/model/$ID/turkish/NOTICE.txt"
+    fi
     cp "$UP/LICENSE" "$WEB/model/$ID/LICENSE.txt"; cp "$UP/THIRD_PARTY_NOTICES.md" "$WEB/model/$ID/THIRD_PARTY_NOTICES.txt"   # section 4: the licence and notices go with every copy
 fi
 cp "$UP/LICENSE" "$WEB/neutts-licence.txt"
-jq --argjson model "$MODEL" --argjson files "$FILES" --args '{model: $model, files: $files, data: ["base/acronyms.txt", "english/acronyms.txt", "french/acronyms.txt"],
-    voices: (with_entries(select(.key as $k | $ARGS.positional | index($k))) | map_values({language, transcript}))}' "${VOICES[@]}" < "$UP/neutts/voices/voices.json" > "$WEB/assets.json"
+jq --slurpfile tr "$PKG/turkish.json" --argjson model "$MODEL" --argjson files "$FILES" --args '{model: $model, files: $files, data: ["base/acronyms.txt", "english/acronyms.txt", "french/acronyms.txt", "spanish/acronyms.txt"],
+    voices: (with_entries(select(.key as $k | $ARGS.positional | index($k))) | map_values({language, transcript}) + $tr[0])}' "${VOICES[@]}" < "$UP/neutts/voices/voices.json" > "$WEB/assets.json"
 { cat "$HERE/NOTICE.md"; for f in "$HERE/LICENSE" "$UP/LICENSE" "$UP/THIRD_PARTY_NOTICES.md" "$UP/runtime/THIRD_PARTY_NOTICES.md" "$UP"/runtime/licenses/* "$UP/neutts/voices/VOICES.md"; do
     [[ -f "$f" ]] && printf '\n\n======== %s\n\n' "$(basename "$f")" && cat "$f"; done; } > "$WEB/licences.txt"
 # The copy that works with no internet (web/page/sw.js): every file the page needs, with its hash. Not the voice, which the

@@ -15,13 +15,13 @@ yourself before you rely on them.
 
 | Component | Where it enters BloodTTS | Licence | Obligations |
 | --- | --- | --- | --- |
-| NeuTTS runtime (`runtime/`), © 2025–2026 Neuphonic Limited | linked as `libneutts`; built unmodified | **NeuTTS Open License v1.1** (22 Dec 2026) | Sections 4, 5, 7, 11 below |
+| NeuTTS runtime (`runtime/`), © 2025–2026 Neuphonic Limited | linked as `libneutts`, with Turkish text added | **NeuTTS Open License v1.1** (22 Dec 2026) | Sections 4, 5, 7, 11 below |
 | ggml `d9fe7bff` (incl. llamafile matmul, YaRN code) | compiled into `libneutts` | MIT | keep copyright and licence text |
 | llama.cpp Unicode tables and BPE tokenizer | compiled in | MIT | same |
 | SentencePiece-derived unigram tokenizer (© 2016 Google) | compiled in | Apache 2.0 | licence text, notice of changes (upstream's) |
 | Arm Optimized Routines (`vmath.h`) | compiled in | MIT | keep notice |
 | ICU 78.3, trimmed | downloaded at build, compiled in | Unicode License v3 | keep notice |
-| jieba, pypinyin, pypinyin-dict (Chinese front-end and data) | compiled in, even though BloodTTS speaks only English and French | MIT | keep notices |
+| jieba, pypinyin, pypinyin-dict (Chinese front-end and data) | compiled in, even though BloodTTS doesn't speak Chinese | MIT | keep notices |
 | Open JTalk, MeCab, NAIST dictionary | **not built** (`-DNEUTTS_JAPANESE=OFF`) | BSD 3-Clause | none while off |
 | KleidiAI | Android only | Apache 2.0 | none (not our target) |
 | eSpeak NG | only in `neutts[torch]` for the older models; **Mini 1 does not use it** | GPL 3.0+ | none, provided nobody installs `neutts[torch]` into a shipped product |
@@ -41,6 +41,7 @@ nothing to carry, but 4(c) still requires keeping every notice.
 | `neutts-backbone-q8_0.gguf` | 54.1 MB | NeuTTS Open License v1.1 | holds Qwen3-TTS's text tokenizer (Apache 2.0, © 2026 Alibaba Cloud) |
 | `neutts-decoder-q8_0.gguf` | 24.5 MB | NeuTTS Open License v1.1 | holds two Qwen3-TTS quantiser projections (Apache 2.0) |
 | `neutts-voice-encoder-q8_0.gguf` | 49.2 MB | **Apache 2.0 as a whole file** | Qwen3-TTS-Tokenizer-12Hz's encoder, converted; cloning only |
+| `turkish/neutts-backbone-q8_0.gguf`, from [ekremcet/neutts-mini-1-tr](https://huggingface.co/ekremcet/neutts-mini-1-tr) (not gated) | 54.1 MB | NeuTTS Open License v1.1 | Ekrem Çetinkaya's fine-tune of Neuphonic's backbone. A Derivative Work, so the same revenue limit applies, and its modification notice travels with it ([NOTICE.md](../NOTICE.md)). |
 | `*.mlmodelc` | 122 MB | NeuTTS Open License v1.1 | Apple Neural Engine only; out of scope |
 
 Repo `neuphonic/neutts-mini-1`, revision `0d00c58515ae2063ef41a9781a64005a0bab6ed0`. Checksums are in
@@ -56,6 +57,8 @@ of one recording, and **each needs its transcript at run time**.
 | `arthur` (default `en`) | English, Southern England speaker | VCTK 0.92, `p232_010_mic1` | CC BY 4.0 | the corpus's own (CC BY 4.0) |
 | `nora` | English | FLEURS `en_us` | CC BY 4.0 (Google) | **CC BY-SA 4.0** (FLoRes, Meta) |
 | `camille` (default `fr`), `louis`, `elise` | French | FLEURS `fr_fr` | CC BY 4.0 (Google) | **CC BY-SA 4.0** (FLoRes, Meta) |
+| `javier` (default `es`), `valeria` | Spanish | FLEURS `es_419` | CC BY 4.0 (Google) | **CC BY-SA 4.0** (FLoRes, Meta) |
+| `elif` (default `tr`), `emre` | Turkish | synthetic, [turkish-emotional-speech-100h](https://huggingface.co/datasets/atasoglu/turkish-emotional-speech-100h); made by us, not in upstream's tree | Apache 2.0 | same |
 | `amelia`, `oscar` | English | Mozilla Common Voice | CC0 1.0 | CC0; both are marked as replaced and "will be removed in a later version" |
 
 Some recordings were cleaned with NVIDIA NemotronLabs RE-USE (OpenMDW 1.1) before encoding.
@@ -78,7 +81,7 @@ The text is Apache 2.0's structure with a commercial limit added. Section number
 | 1 | Derivative Works exclude works that "remain separable from, or merely link (or bind by name) to the interfaces of, the Work". | Blood bindings that only call `neutts.h` are BloodTTS's own code. A binary that *contains* `libneutts` still distributes the Work in Object form. |
 | 2, 3 | Copyright and patent licences, both "subject to … the Commercial Use limitation". | Free to reproduce, modify, sublicense and distribute while under the threshold. |
 | 4(a) | Give recipients a copy of the licence. | Ship `LICENSE` from the pinned commit with any binary that contains `libneutts` or with any copy of the weights. |
-| 4(b) | **Modified files must carry prominent notices that you changed them.** | BloodTTS modifies nothing: upstream is built from a clean checkout (the script refuses a dirty tree). If you change or port upstream files, each changed file needs a header such as `Modified by <you>, <date>: <what>`, and the result is a Derivative Work under the same licence and the same threshold. |
+| 4(b) | **Modified files must carry prominent notices that you changed them.** | BloodTTS adds Turkish text to a copy of the runtime (`scripts/engine-source.sh`). The three files `register.patch` changes each say so; the reader itself is a new file of ours. The checkout stays clean, and `scripts/repro-upstream.sh` still builds it as it is. A binary with the change is a Derivative Work under the same licence and the same threshold. |
 | 4(c) | Keep all copyright, patent, trademark and attribution notices. | Carry `THIRD_PARTY_NOTICES.md`, `runtime/THIRD_PARTY_NOTICES.md` and `runtime/licenses/` with any distribution. [`NOTICE.md`](../NOTICE.md) in this repo is BloodTTS's own summary, not a replacement. |
 | 5(a) | Rights for **Commercial Use of the Work, Derivative Works, or Outputs** are conditional on You or Your Legal Entity **not exceeding the Threshold**. | Narration in a marketing film, a paid product or a client deliverable is Commercial Use of Outputs. It is licensed only while the Legal Entity's annual revenue is under US$1M. |
 | 5(b) | Commercial Use by a Legal Entity over the Threshold "is not licensed under this Agreement". | Over the line, you need a paid licence from Neuphonic before any further commercial use. |
@@ -93,7 +96,7 @@ The text is Apache 2.0's structure with a commercial limit added. Section number
   repo's `SHA256SUMS`, and says the token "is for this computer only: an app must never contain it".
 - The program ships **no weights and no downloader**: you bring files you downloaded yourself. No script here reads,
   stores or prints a token, and the scripts refuse a models folder inside the repository.
-- The demo page at `blood-tts.canadian-ai.ca` serves the backbone and decoder, unmodified, under section 4, with
+- The demo page at `blood-tts.canadian-ai.ca` serves the backbone, the decoder, the voice encoder and the Turkish backbone, as published, under section 4, with
   `LICENSE` and the third-party notices beside them and a link to the licence before loading
   ([how](09-browser.md#the-model)). If you host a copy yourself, ask Neuphonic first.
 
@@ -111,7 +114,8 @@ The text is Apache 2.0's structure with a commercial limit added. Section number
 
 ## 5. Responsible use
 
-The model page asks users to clone a voice only with the speaker's permission and not to use the model to
+The demo page asks each person who clones a voice to confirm that it is their own or that they have permission, and it
+makes the voice on their own device. The model page asks users to clone a voice only with the speaker's permission and not to use the model to
 deceive or harm people. Say that narration is synthetic where your audience would want to know.
 
 ## 6. What the licences leave open
