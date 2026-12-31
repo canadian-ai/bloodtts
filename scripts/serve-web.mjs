@@ -13,7 +13,7 @@ const TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 const HEAD = Object.fromEntries(fs.readFileSync(path.join(ROOT, '_headers'), 'utf8').split('\n').filter((l) => /^\s+\S/.test(l)).map((l) => { const i = l.indexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
 const OWN = MODELS && JSON.stringify({...JSON.parse(fs.readFileSync(path.join(ROOT, 'assets.json'))), model: 'model/', files: {}}); // points the page at your copy
 http.createServer((req, res) => {
-  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), model = /^\/model\/([\w.-]+\.gguf)$/.exec(p);
+  const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), model = /^\/model\/((?:turkish\/)?[\w.-]+\.gguf)$/.exec(p);
   const base = model && MODELS ? MODELS : ROOT, file = path.resolve(base, model && MODELS ? model[1] : p === '/' ? 'index.html' : `.${p}`);
   const head = {...HEAD, 'Cache-Control': 'no-cache'};
   if (!file.startsWith(path.resolve(base) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404, head); return res.end('not found'); }

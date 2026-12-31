@@ -43,6 +43,18 @@ pub fn voice(model: u64, path: [u8], transcript: [u8], language: [u8]) -> u64 ne
     }
 }
 
+/// Makes a voice file from a recording and its exact words, on this device. Returns the engine's remarks as bits
+/// (`voices.remarks` says what each means), or -1 after a PROBLEM.
+@export("bloodtts_clone")
+pub fn clone_voice(model: u64, encoder: [u8], samples: [f32], rate: i32, transcript: [u8], language: [u8], out_path: [u8]) -> i32
+    needs { bloodtts.backends.neutts.C, Page } {
+    provide { bloodtts.backends.neutts.Live } {
+        bloodtts.engine.Backend.voice_create(model, text(encoder), samples, rate.to_u64(), text(transcript), text(language), text(out_path)) catch {
+            bloodtts.engine.SpeechError { what } => { Page.give(PROBLEM, what); 0 - 1 }
+        }
+    }
+}
+
 /// Speaks a script and gives the page its words, subtitles and WAV. 1 when done, 0 after a PROBLEM. With `live` it also
 /// gives the samples as they are made, as `bloodtts speak --stream` does.
 @export("bloodtts_speak")

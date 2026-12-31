@@ -98,7 +98,9 @@
     },
     "defaults": {
       "en": "arthur",
-      "fr": "camille"
+      "fr": "camille",
+      "es": "javier",
+      "tr": "elif"
     }
   },
   "turkish": {
