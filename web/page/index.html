@@ -80,10 +80,27 @@ footer .by { font-size: 15px; color: var(--void); justify-content: flex-start; g
 .star-fr, html[lang="fr"] .star-en { display: none; }
 html[lang="fr"] .star-fr { display: inline; }
 @media (max-width: 640px) { .header-actions { justify-content: flex-start; } }
+.language-stack { display: grid; gap: 4px; align-items: start; }
+.header-actions { align-items: flex-start; }
+.experiments { font-size: 14px; }
+.experiments summary { cursor: pointer; color: var(--soft); font-weight: 600; min-height: 44px; padding: 10px 2px; }
+.experiments[open] summary { color: var(--void); }
+.experiments-content { border: 2px solid var(--line); padding: 4px 12px 12px; display: grid; gap: 4px; max-width: 280px; }
+.experiments-content a { color: var(--emerald); min-height: 44px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 16px; text-decoration: none; }
+.experiments-content a:hover { text-decoration: underline; }
+.experiments-content p { color: var(--soft); font-size: 12px; }
+@media (max-width: 640px) { .language-stack { max-width: 100%; } }
 </style>
 </head>
 <body>
-<header><h1>BloodTTS</h1><div class="header-actions"><a class="star-repo" href="https://github.com/canadian-ai/bloodtts" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☆</span><span class="star-en" lang="en">Star on GitHub</span><span class="star-fr" lang="fr">Étoile sur GitHub</span></a><div class="toggle" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">English</button><button data-lang="fr" aria-pressed="false" lang="fr">Français</button></div></div></header>
+<header><h1>BloodTTS</h1><div class="header-actions"><a class="star-repo" href="https://github.com/canadian-ai/bloodtts" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☆</span><span class="star-en" lang="en">Star on GitHub</span><span class="star-fr" lang="fr">Étoile sur GitHub</span></a><div class="language-stack"><div class="toggle" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">English</button><button data-lang="fr" aria-pressed="false" lang="fr">Français</button></div>
+<details class="experiments" id="experiments"><summary><span class="star-en" lang="en">Experiments</span><span class="star-fr" lang="fr">Expériences</span></summary>
+<div class="experiments-content">
+<a href="https://huggingface.co/spaces/hugging-apps/neutts-mini-1-tr" target="_blank" rel="noopener noreferrer"><span lang="tr">Türkçe</span><span aria-hidden="true">↗</span></a>
+<a href="https://huggingface.co/spaces/neuphonic/neutts-mini-1" target="_blank" rel="noopener noreferrer"><span class="star-en">More languages &amp; voice cloning</span><span class="star-fr">Autres langues et clonage vocal</span><span aria-hidden="true">↗</span></a>
+<p class="star-en">External demos: German, Spanish, Portuguese, Italian, Korean, Chinese and Japanese. Local BloodTTS support is in development.</p>
+<p class="star-fr">Démos externes : allemand, espagnol, portugais, italien, coréen, chinois et japonais. La prise en charge locale dans BloodTTS est en développement.</p>
+</div></details></div></div></header>
 <main>
   <div class="script"><textarea id="text" rows="2" maxlength="400" spellcheck="false" aria-label="Your line"></textarea><p id="read" aria-hidden="true" hidden></p></div>
   <canvas id="wave" aria-hidden="true"></canvas>
