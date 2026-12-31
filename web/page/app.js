@@ -120,15 +120,18 @@ const small = matchMedia('(max-width: 640px)'), behind = ['header', 'main', 'foo
 const modes = cardToScreen({panel: $('modes'), grip: $('modes').querySelector('.grip'), card: () => rect($('globe')),
   room: () => { const g = rect($('globe')), W = document.documentElement.clientWidth, H = innerHeight; if (small.matches) return {x: 0, y: 0, w: W, h: H}; const w = Math.min(720, W - 40), h = Math.min(660, H - 40); return {x: Math.max(20, g.x + g.w - w), y: Math.max(20, Math.min(g.y, H - h - 20)), w, h}; },
   turned: (on) => { behind.forEach((x) => { x.inert = on; }); $('modes').inert = !on; $('globe').classList.toggle('lifted', true); $('globe').setAttribute('aria-expanded', on); if (on) { paintModes(); $('modes').focus({preventScroll: true}); } else { clone.leave(); if (document.activeElement === document.body || $('modes').contains(document.activeElement)) $('globe').focus({preventScroll: true}); } },
-  rested: (on) => { if (!on) { $('globe').classList.remove('lifted'); studio.hide(); } }});
-const studio = cardToScreen({panel: $('studio'), grip: $('studio').querySelector('.grip'), card: () => rect($('cloneCard'), $('modes').firstElementChild), room: () => ({x: 0, y: 0, w: $('modes').firstElementChild.offsetWidth, h: $('modes').firstElementChild.offsetHeight}),
-  turned: (on) => { $('home').inert = on; $('studio').inert = !on; $('cloneCard').classList.toggle('lifted', true); if (on) $('studio').focus({preventScroll: true}); else { clone.leave(); if (modes.open) $('cloneCard').focus({preventScroll: true}); } }, rested: (on) => { if (!on) $('cloneCard').classList.remove('lifted'); }});
+  rested: (on) => { if (!on && !studio.open) $('globe').classList.remove('lifted'); }});
+// It fills the whole page, so it lives beside the globe's screen and not inside it. It closes into its card, or, once a voice is made, into the globe.
+const studio = cardToScreen({panel: $('studio'), grip: $('studio').querySelector('.grip'), card: () => rect(modes.open ? $('cloneCard') : $('globe')), room: () => ({x: 0, y: 0, w: document.documentElement.clientWidth, h: innerHeight}),
+  turned: (on) => { $('modes').inert = on || !modes.open; $('studio').inert = !on; $('cloneCard').classList.toggle('lifted', true); $('studio').classList.toggle('away', !on && !modes.open); if (on) $('studio').focus({preventScroll: true}); else { clone.leave(); (modes.open ? $('cloneCard') : $('globe')).focus({preventScroll: true}); } },
+  rested: (on) => { if (on) return; document.documentElement.style.overflow = ''; $('cloneCard').classList.remove('lifted'); if (!modes.open) $('globe').classList.remove('lifted'); }});
+const leaveAll = () => { modes.cut(); studio.hide(); };
 const paintModes = () => {
   const t = T[lang], cost = (names) => { const m = missing(names); return names.every((f) => here.has(f)) ? t.on : m.length ? t.more(mb(m)) : t.saved; };
   document.querySelectorAll('[data-lang]').forEach((b) => { const l = b.dataset.lang, busy = ['loading', 'opening', 'making'].includes(state); b.setAttribute('aria-pressed', l === lang); b.disabled = busy; b.hidden = l === 'tr' && !offered(filesOf('tr')); b.querySelector('small').textContent = `${Object.keys(voices).filter((k) => voices[k].language === l).map(nameOf).join(', ')} · ${chosen && l !== 'tr' ? t.on : cost(filesOf(l))}`; });
   $('cloneCard').hidden = !offered([ENCODER]); $('cloneCard').disabled = ['loading', 'opening', 'making'].includes(state);
 };
-$('globe').onclick = () => modes.show(); $('shut').onclick = () => modes.hide(); $('cloneCard').onclick = () => studio.show(); $('back').onclick = () => studio.hide(); $('dim').onclick = () => modes.hide();
+$('globe').onclick = () => modes.show(); $('shut').onclick = () => modes.hide(); $('cloneCard').onclick = () => { document.documentElement.style.overflow = 'hidden'; studio.show(); }; $('back').onclick = () => studio.hide(); $('dim').onclick = () => modes.hide();
 document.querySelectorAll('[data-lang]').forEach((b) => { b.onclick = () => { modes.hide(); speakIn(b.dataset.lang); }; });
 addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !modes.open) return; e.preventDefault(); if (studio.open) studio.hide(); else modes.hide(); });
 
@@ -139,7 +142,7 @@ const lendMine = () => { for (const [id, v] of Object.entries(mine)) worker.post
 const keepMine = async ({id, mtv, remarks}) => {
   const {name, language, transcript, keep} = cloning.voice, t = T[lang], word = [16, 1, 2, 4, 32, 64, 128].find((b) => remarks & b); cloning = null; mine[id] = {name, language, transcript, mtv};
   if (keep) await caches.open(MINE).then((c) => c.put(at(id), new Response(mtv, {headers: {'x-voice': encodeURIComponent(JSON.stringify({name, language, transcript}))}}))).catch(() => {});
-  fillVoices(id); set('ready'); clone.done(); modes.hide(); say(`${t.cloned(name)}${word ? ` ${t.remarks[word]}` : ''}`);
+  fillVoices(id); set('ready'); clone.done(); if (studio.open) leaveAll(); else modes.hide(); say(`${t.cloned(name)}${word ? ` ${t.remarks[word]}` : ''}`);
 };
 $('voice').onchange = () => { $('forget').hidden = !mine[$('voice').value]; };
 $('forget').onclick = async () => { const id = $('voice').value, name = nameOf(id); delete mine[id]; worker?.postMessage({type: 'own', id}); fillVoices(); $('globe').focus(); await caches.open(MINE).then((c) => c.delete(at(id))).catch(() => {}); say(T[lang].forgotten(name)); };
