@@ -9,6 +9,7 @@
 <link rel="icon" href="favicon.ico" sizes="48x48">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="app.webmanifest">
 <link rel="canonical" href="https://blood-tts.canadian-ai.ca/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BloodTTS">
@@ -43,7 +44,7 @@ body { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; pad
 header, footer > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 h1 { font: 700 22px/1.2 var(--serif); letter-spacing: -0.01em; }
 main { width: 100%; max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 24px; }
-button, select, .file { font: 600 16px/1 var(--sans); min-height: 48px; padding: 0 20px; border: 2px solid var(--void); border-radius: 0; background: transparent; color: var(--void); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button, select, .file { font: 600 16px/1 var(--sans); min-height: 48px; padding: 0 20px; border: 2px solid var(--void); border-radius: 0; background: transparent; color: var(--void); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
 button:active { transform: translateY(1px); }
 button[disabled] { cursor: default; opacity: .5; }
 :focus-visible { outline: 3px solid var(--emerald); outline-offset: 3px; }
@@ -63,12 +64,14 @@ button[disabled] { cursor: default; opacity: .5; }
 #note { font: 400 14px/1.6 var(--mono); color: var(--soft); min-height: 3.2em; } #note.bad { color: #a3271c; }
 #files:empty, [hidden] { display: none !important; } #files a { color: var(--void); min-height: 44px; display: inline-flex; align-items: center; }
 #saving { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; width: fit-content; cursor: pointer; touch-action: manipulation; } #save { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--emerald); }
-#kept { font-size: 14px; color: var(--soft); gap: 8px 12px; } #kept button { font-size: 14px; min-height: 44px; padding: 0 14px; } #drop { border-color: var(--line); }
+#kept { font-size: 14px; color: var(--soft); gap: 8px 12px; } #kept button { font-size: 14px; min-height: 44px; padding: 0 14px; } #drop, #get { border-color: var(--line); }
+#app { font-size: 14px; color: var(--soft); gap: 8px 12px; } #app button { font-size: 14px; min-height: 44px; padding: 0 14px; } #app p { flex: 1 1 260px; max-width: 68ch; }
 #own { display: grid; gap: 12px; border-top: 2px solid var(--line); padding-top: 20px; max-width: 68ch; } #terms { font-size: 14px; color: var(--soft); margin-top: -12px; } #terms a, #own a, footer a { color: var(--emerald); } .file { display: inline-flex; align-items: center; } .file input { position: absolute; opacity: 0; width: 1px; height: 1px; } .file:focus-within { outline: 3px solid var(--emerald); outline-offset: 3px; }
 footer { font-size: 13px; color: var(--soft); border-top: 2px solid var(--line); padding-top: 16px; display: grid; gap: 8px; }
 footer .by { font-size: 15px; color: var(--void); justify-content: flex-start; gap: 0 12px; } .by > a { margin-left: auto; }
 .mark { width: 22px; height: 22px; background: currentColor; -webkit-mask: url(favicon.svg) center / contain no-repeat; mask: url(favicon.svg) center / contain no-repeat; } /* a mask, so the logo stays dark on this light page in dark mode */ footer p { max-width: 86ch; } footer a { min-height: 44px; display: inline-flex; align-items: center; }
 @media (max-width: 640px) { footer .by { font-size: 14px; } .by p { flex: 1; } .by > a { margin-left: 0; flex-basis: 100%; } .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #kept p { flex: 1 1 100%; } #voice { flex: 1; } #wave { height: 64px; } }
+@media (display-mode: standalone) { html { overscroll-behavior: none; } } /* the installed app */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -82,11 +85,12 @@ footer .by { font-size: 15px; color: var(--void); justify-content: flex-start; g
   <label id="saving" hidden><input type="checkbox" id="save" checked><span data-t="save"></span></label>
   <p id="terms" data-t="terms" hidden></p>
   <div id="kept" class="row" hidden><p role="status"></p><button id="drop"></button></div>
+  <div id="app" class="row" hidden><button id="get" data-t="get"></button><p id="how" role="status"></p></div>
   <section id="own" hidden><p data-t="own"></p><div class="row"><label class="file"><input type="file" id="pick" multiple accept=".gguf"><span data-t="pick"></span></label></div></section>
 </main>
 <footer>
   <div class="by"><span class="mark" aria-hidden="true"></span><p data-t="built"></p><a href="https://open.canadian-ai.ca/" target="_blank" rel="noopener" data-t="open"></a></div>
-  <div><p data-t="foot"></p><a href="licences.txt" data-t="lic"></a></div>
+  <div><p data-t="foot"></p><a href="licences.txt" target="_blank" rel="noopener" data-t="lic"></a></div>
 </footer>
 <script type="module" src="app.js"></script>
 </body>

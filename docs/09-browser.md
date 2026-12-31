@@ -70,9 +70,21 @@ The page serves Neuphonic's two files itself, under section 4 of their licence, 
 - **Save locally** (a tick box under the Load button, ticked to begin with) keeps the files in the visitor's browser, so the next visit downloads nothing and the Load button says so. It uses the browser's cache storage, because `localStorage` holds about 5 MB, and it asks the browser not to clear them when space runs low, which the browser may refuse. **Remove it** deletes them. Unticked, nothing is kept. If a browser can't save them, the page says so.
 - **To take the model down:** run `scripts/build-web.sh` without `--models` and deploy. The page then asks visitors for their own copy, as it did at first.
 
+### The offline app
+
+**Get the offline app** installs this same page, in a window of its own with its own icon. There is no second program to build, sign or update.
+
+- **With no internet:** saving the voice, or installing, also keeps a copy of the page (6.6 MB) through [`sw.js`](../web/page/sw.js). After that it opens, loads and speaks with no connection. An installed app loads its saved voice as it opens.
+- **Where the button works by itself:** Chrome and Edge, which let a page open their install dialog. Accepting it also downloads the voice. Elsewhere the button shows the steps: Share, then Add to Home Screen on an iPhone or iPad; File, then Add to Dock in Safari on a Mac. Those two keep an app's storage apart from the browser's, so the voice has to be loaded once inside the app.
+- **Updates:** a new version downloads in the background and takes over the next time the app is opened. `build-web.sh` writes the hash of every file into `sw.js`, so a copy is one whole version or it isn't used.
+- **Without "Save locally":** nothing is kept, the page included. **Remove it** deletes both. Uninstalling the app is done from the browser or the system, like any other.
+- **Taking the model down** stops new downloads. Copies already saved keep working until their owners remove them.
+
+Tested in Chrome 146 on one computer, installing with its real dialog. Not tested: Edge, Safari, Firefox, Android, iPhone.
+
 ### Favicon and share card
 
-- `favicon.svg` and `favicon.ico` are the Canadian AI mark, unchanged from the company sites; the SVG turns white in dark mode. `apple-touch-icon.png` is the same mark on light grey, because iPhones put see-through icons on black.
+- `favicon.svg` and `favicon.ico` are the Canadian AI mark, unchanged from the company sites; the SVG turns white in dark mode. `apple-touch-icon.png` is the same mark on light grey, because iPhones put see-through icons on black. The `icon-*.png` files are that for the installed app; the "maskable" one leaves room for Android to crop it to a circle.
 - `og-image.png` (1200 x 630) and `og-video.mp4` (4 s, loops) come from the [OG Image Generator](https://og-image-video.vercel.app). To remake them: preset Split, theme Paper, eyebrow "BloodTTS", site "blood-tts.canadian-ai.ca", title "Type a line. Your own computer reads it out loud.", description "Free text to speech in English and French. It runs in your browser, and nothing you type is sent anywhere."
 - Most apps show the still image in a link preview. Only some play `og:video`.
 - After a rebuild, restart `wrangler dev`: it can list the folder while the build is still writing it, and then answers 404 for the files written last.

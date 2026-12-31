@@ -49,5 +49,11 @@ jq --argjson model "$MODEL" --argjson files "$FILES" --args '{model: $model, fil
     voices: (with_entries(select(.key as $k | $ARGS.positional | index($k))) | map_values({language, transcript}))}' "${VOICES[@]}" < "$UP/neutts/voices/voices.json" > "$WEB/assets.json"
 { cat "$HERE/NOTICE.md"; for f in "$HERE/LICENSE" "$UP/LICENSE" "$UP/THIRD_PARTY_NOTICES.md" "$UP/runtime/THIRD_PARTY_NOTICES.md" "$UP"/runtime/licenses/* "$UP/neutts/voices/VOICES.md"; do
     [[ -f "$f" ]] && printf '\n\n======== %s\n\n' "$(basename "$f")" && cat "$f"; done; } > "$WEB/licences.txt"
+# The copy that works with no internet (web/page/sw.js): every file the page needs, with its hash. Not the voice, which the
+# page keeps itself, nor what only link previews read.
+KEEP="$(cd "$WEB" && find . -type f ! -path './model/*' ! -name '_headers' ! -name 'og-*' ! -name sw.js -printf '%P\n' | sort | while read -r f; do
+    printf '%s sha256-%s\n' "$f" "$(openssl dgst -sha256 -binary "$f" | base64)"; done | jq -Rnc '[inputs | split(" ") | {key: (if .[0] == "index.html" then "./" else .[0] end), value: .[1]}] | from_entries')"
+FILES="$KEEP" ID="$(sha256sum <<< "$KEEP" | cut -c1-8)" perl -pi -e 's/^const FILES = \{\};/const FILES = $ENV{FILES};/; s/\$\{NAME\}VERSION/\$\{NAME\}$ENV{ID}/' "$WEB/sw.js"
+grep -q '^const FILES = {.*"\./":"sha256-' "$WEB/sw.js" && ! grep -q VERSION "$WEB/sw.js" || { echo "build-web.sh: the list in sw.js wasn't filled in" >&2; exit 1; }
 (cd "$WEB" && find . -type f -printf '%s %P\n' | sort -rn | head -8; du -sh . | cut -f1)
 if find "$WEB" -name '*.gguf' | grep -q .; then echo "build-web.sh: whole weights in $WEB" >&2; exit 1; fi
