@@ -73,10 +73,17 @@ footer .by { font-size: 15px; color: var(--void); justify-content: flex-start; g
 @media (max-width: 640px) { footer .by { font-size: 14px; } .by p { flex: 1; } .by > a { margin-left: 0; flex-basis: 100%; } .row.act { position: sticky; bottom: 0; background: var(--pearl); padding: 12px 0; } #go { flex: 1 1 100%; } #kept p { flex: 1 1 100%; } #voice { flex: 1; } #wave { height: 64px; } }
 @media (display-mode: standalone) { html { overscroll-behavior: none; } } /* the installed app */
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+.star-repo { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 2px solid var(--line); color: var(--void); font: 600 14px/1 var(--sans); text-decoration: none; white-space: nowrap; }
+.star-repo:hover { border-color: var(--emerald); color: var(--emerald); }
+.star-repo > [aria-hidden] { font-size: 21px; line-height: 1; }
+.star-fr, html[lang="fr"] .star-en { display: none; }
+html[lang="fr"] .star-fr { display: inline; }
+@media (max-width: 640px) { .header-actions { justify-content: flex-start; } }
 </style>
 </head>
 <body>
-<header><h1>BloodTTS</h1><div class="toggle" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">English</button><button data-lang="fr" aria-pressed="false" lang="fr">Français</button></div></header>
+<header><h1>BloodTTS</h1><div class="header-actions"><a class="star-repo" href="https://github.com/canadian-ai/bloodtts" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">☆</span><span class="star-en" lang="en">Star on GitHub</span><span class="star-fr" lang="fr">Étoile sur GitHub</span></a><div class="toggle" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">English</button><button data-lang="fr" aria-pressed="false" lang="fr">Français</button></div></div></header>
 <main>
   <div class="script"><textarea id="text" rows="2" maxlength="400" spellcheck="false" aria-label="Your line"></textarea><p id="read" aria-hidden="true" hidden></p></div>
   <canvas id="wave" aria-hidden="true"></canvas>
